@@ -1,0 +1,8 @@
+.env
+.venv/
+*.gguf
+*.part
+__pycache__/
+.ruff_cache/
+runs/
+candidates.json
