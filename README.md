@@ -2,7 +2,9 @@
 
 Describe your ideal customer to find matching companies, or turn a list of public company domains into a JSON array of company profiles with source links. Playwright renders pages in Chromium. Qwen2.5-3B-Instruct runs locally through llama.cpp and generates schema-constrained JSON. No paid API or account is required.
 
-[Workflow](#project-workflow) · [Find leads](#find-companies-with-an-llm) · [FastAPI dashboard](#fastapi-dashboard) · [Sample results](output.json) · [Terminal walkthrough](walkthrough.mp4) · [Tests](tests)
+[Interactive demo](https://narendrathanda.github.io/lead-enrichment-agent/) · [Workflow](#project-workflow) · [Find leads](#find-companies-with-an-llm) · [FastAPI dashboard](#fastapi-dashboard) · [Sample results](output.json) · [Tests](tests)
+
+The GitHub Pages demo lets you search the three saved profiles, review source links and export selected rows as JSON or CSV. Follow the [quick start](#quick-start) to crawl new domains and run Qwen locally.
 
 ![Relay dashboard with sample results for Postman, Supabase and Vapi](ui/dashboard.png)
 
@@ -200,5 +202,3 @@ python -m unittest discover -s tests -v
 The offline suite requires Chromium but no model weights. It renders a JavaScript fixture and tests domain validation, ranking, HTTP errors, challenge handling, hallucinated contacts, strict schema validation, retries, and a mixed-success batch. Dashboard tests cover validation, private DNS responses, concurrency, cancellation, persisted runs and access to static files. For a live smoke test, run the CLI or start a dashboard batch and compare the names and contacts with their source pages. Site content and inferred wording may change between runs.
 
 Use a trusted list of public domains on a machine with appropriate network isolation. This CLI is not designed as an untrusted URL service. It consults robots.txt for queued pages, skips obvious access walls and never signs in. The crawler favors English URLs and a bounded set of path patterns. A delayed widget, an image-only contact, a different language or a deeper page may be missed. Nearby role terms can still be ambiguous. Summaries and audience descriptions are model inferences and should be reviewed. Missing evidence is represented by empty lists or nulls. The default run makes no external people-search requests.
-
-The walkthrough is a replay of terminal captures with compressed waits and synthetic narration.
