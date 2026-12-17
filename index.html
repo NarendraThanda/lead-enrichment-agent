@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Relay · Lead enrichment demo</title>
+    <link rel="icon" href="./static/relay.svg" />
+    <link rel="stylesheet" href="./static/app.css" />
+    <script type="module" src="./static/app.js"></script>
+  </head>
+  <body>
+    <header class="bg-white border-b border-line">
+      <div class="wrap flex items-center gap-8 h-[72px]">
+        <a class="brand inline-flex items-center gap-2" href="./" aria-label="Relay home"
+          ><img src="./static/relay.svg" alt="" width="32" height="32" />Relay</a
+        >
+        <nav class="flex items-stretch gap-7 self-stretch" aria-label="Main">
+          <a href="./" aria-current="page"><svg><use href="./static/icons.svg#scan-line" /></svg>Enrichment</a>
+          <a href="https://github.com/NarendraThanda/lead-enrichment-agent#quick-start" target="_blank" rel="noopener">Run locally <svg><use href="./static/icons.svg#arrow-up-right" /></svg></a>
+          <a href="https://github.com/NarendraThanda/lead-enrichment-agent" target="_blank" rel="noopener"><svg><use href="./static/icons.svg#github" /></svg>Source code</a>
+        </nav>
+        <div class="ml-auto flex items-center gap-5 text-sm">
+          <span class="model flex items-center gap-2 text-muted">Qwen2.5 · 3B Instruct</span>
+          <button type="button" class="icon-button" id="help" aria-label="Open guide" title="Guide">
+            <svg><use href="./static/icons.svg#circle-help" /></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap pb-12">
+      <section id="workspace">
+        <div class="hero">
+          <div class="relative z-10">
+            <h1>Lead enrichment</h1>
+            <p>Explore sample profiles, check sources and export contacts.</p>
+          </div>
+        </div>
+        <section class="panel p-4 sm:p-6" aria-label="Filter profiles">
+          <div class="flex items-center justify-between gap-3 mb-3">
+            <label class="font-semibold" for="filter">Search sample profiles</label>
+            <button type="button" id="clear" class="text-sm font-medium text-muted hover:text-ink">Reset</button>
+          </div>
+          <div class="flex gap-3 flex-col sm:flex-row">
+            <div class="entry flex items-center gap-2 flex-1">
+              <svg class="text-muted"><use href="./static/icons.svg#search" /></svg>
+              <input id="filter" type="search" placeholder="Name, email or keyword" autocomplete="off" />
+            </div>
+            <select class="entry font-medium text-sm" id="status" aria-label="Filter by status">
+              <option value="">All statuses</option>
+              <option value="ok">Complete</option>
+              <option value="partial">Partial</option>
+            </select>
+          </div>
+          <p class="text-muted text-sm mt-4">Open a row to review the evidence. <a class="text-accent font-medium" href="https://github.com/NarendraThanda/lead-enrichment-agent#quick-start" target="_blank" rel="noopener">Run locally</a> to find new leads with Qwen.</p>
+        </section>
+        <section class="mt-9" aria-labelledby="results-title">
+          <div class="flex items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-3 flex-wrap">
+              <h2 id="results-title" aria-live="polite">Results</h2>
+              <span id="label" class="tag">Sample data</span>
+            </div>
+            <div class="relative">
+              <button id="export" disabled class="outline-btn" aria-expanded="false" aria-controls="formats">
+                <svg><use href="./static/icons.svg#download" /></svg><span>Export</span
+                ><svg class="chev"><use href="./static/icons.svg#chevron-down" /></svg>
+              </button>
+              <div class="menu panel" id="formats" hidden>
+                <button data-format="json">
+                  <svg><use href="./static/icons.svg#file-json" /></svg>Export JSON
+                </button>
+                <button data-format="csv">
+                  <svg><use href="./static/icons.svg#file-spreadsheet" /></svg>Export CSV
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="panel overflow-hidden" id="records"></div>
+          <div
+            id="metrics"
+            class="flex gap-x-5 gap-y-2 flex-wrap text-muted text-[13px] mt-4"
+          ></div>
+        </section>
+      </section>
+      <p class="error" role="alert" id="connection" hidden></p>
+    </main>
+    <dialog id="drawer" aria-labelledby="profile-title"><div id="profile"></div></dialog>
+    <dialog id="guide" class="panel p-7" aria-labelledby="guide-title">
+      <div class="flex items-center justify-between">
+        <h2 id="guide-title">Using Relay</h2>
+        <button class="icon-button" data-close aria-label="Close">
+          <svg><use href="./static/icons.svg#x" /></svg>
+        </button>
+      </div>
+      <h3>Search the sample</h3>
+      <p>This demo reads three saved company profiles from output.json. Try “voice”, “Postgres” or a founder’s name. Filter by status to see which profiles need review.</p>
+      <h3>Run a live search</h3>
+      <p>Follow the setup instructions to run FastAPI and Qwen on your machine. Describe a customer to find leads or enter company domains to start a crawl.</p>
+      <h3>Inspect the evidence</h3>
+      <p>
+        Open a company row to review the audience, emails, leaders, and source links. Partial
+        results have missing information or warnings. Confidence estimates completeness. Check the
+        original sources before outreach.
+      </p>
+      <h3>Keep your results</h3>
+      <p>
+        Select companies to export those rows, or leave the selection empty to export all visible results as JSON or CSV.
+      </p>
+      <div class="flex flex-wrap gap-4 mt-6">
+        <a href="./output.json" download>Sample JSON ↓</a>
+        <a
+          href="https://github.com/NarendraThanda/lead-enrichment-agent#readme"
+          target="_blank"
+          rel="noopener"
+          >Setup instructions ↗</a
+        >
+      </div>
+    </dialog>
+  </body>
+</html>
