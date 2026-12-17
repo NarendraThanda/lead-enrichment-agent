@@ -273,7 +273,7 @@ def create_app(folder: Path | None = None, model: Path | None = None) -> FastAPI
 
     @app.get("/", include_in_schema=False)
     def index():
-        return FileResponse(STATIC / "index.html")
+        return FileResponse(ROOT / "index.html")
 
     @app.get("/api/sample")
     def sample() -> list[Result]:

@@ -1,5 +1,5 @@
 @import "tailwindcss" source(none);
-@source "./public/index.html";
+@source "../index.html";
 @source "./public/app.js";
 @font-face {
   font-family: Inter;
