@@ -8,6 +8,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from .audit import reconcile
 from .crawl import Crawl, Page, bounded_crawl, internal, normalize
 from .extract import extract, verify
 from .schema import Result, Usage
@@ -58,6 +59,7 @@ def run(
                 print(f"  extract from {len(site.pages)} pages", flush=True)
                 data = extract(result.domain, site.pages, model, result.usage)
                 verify(result, data, site.pages)
+                reconcile(result, site.pages)
             else:
                 result.warnings.append("No usable pages")
         except Exception as exc:

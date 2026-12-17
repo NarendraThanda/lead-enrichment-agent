@@ -11,6 +11,7 @@ from playwright.sync_api import sync_playwright
 from pydantic import ValidationError
 
 from enrich.__main__ import run
+from enrich.audit import reconcile
 from enrich.crawl import (
     DOM,
     Blocked,
@@ -93,6 +94,19 @@ class AgentTests(unittest.TestCase):
                 PROFILE.replace("linkedin.com", "example.org"), "Lea Smith", "Lea Smith"
             )
         )
+
+    def test_press_titles_are_idempotent(self):
+        result = Result(domain="acme.com", usage=Usage(model="test"))
+        page = Page(
+            "https://acme.com/press-media/",
+            "Lea Smith Product Architect/Co-Founder Lea built Acme.",
+            [],
+            {},
+        )
+        self.assertEqual(reconcile(result, [page]), 1)
+        self.assertEqual(reconcile(result, [page]), 0)
+        self.assertEqual(result.leadership[0].role, "Product Architect/Co-Founder")
+        self.assertIsNone(result.leadership[0].linkedin_url)
 
     def test_grounding(self):
         r = Result(
