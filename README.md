@@ -25,7 +25,7 @@ The download helper retrieves the [official 4-bit GGUF](https://huggingface.co/Q
 
 ### Configuration
 
-The CLI loads `.env` from the project directory. Shell variables take precedence. The defaults work after the quick start.
+Keep real API keys in your environment or a local `.env` file. Leave `.env.example` blank for secrets because it is public. The CLI loads `.env` from the project directory. Shell variables take precedence. The defaults work after the quick start.
 
 | Variable | Purpose |
 | --- | --- |

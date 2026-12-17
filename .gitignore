@@ -1,4 +1,16 @@
+# Local credentials and environment files
 .env
+.env.*
+.env-*
+.env_*
+.env~
+!.env.example
+.envrc
+*.pem
+*.key
+secrets.json
+credentials.json
+
 .venv/
 *.gguf
 *.part
