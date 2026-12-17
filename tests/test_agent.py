@@ -22,7 +22,7 @@ from enrich.crawl import (
     priority,
     read_page,
 )
-from enrich.extract import evidence, extract, supported, verify
+from enrich.extract import evidence, extract, profile_matches, supported, verify
 from enrich.schema import Extraction, Result, Usage
 
 URL = "https://acme.com/about"
@@ -83,6 +83,16 @@ class AgentTests(unittest.TestCase):
             "Tom Hill", str(evidence([PAGE, quote])["leadership_evidence"])
         )
         self.assertFalse(supported("Lea Smith", "CTO", "Lea Smith, CEO"))
+
+    def test_first_name_link_needs_full_slug(self):
+        self.assertTrue(profile_matches(PROFILE, "Connect with Lea", "Lea Smith"))
+        self.assertFalse(profile_matches(PROFILE, "Connect with Lea", "Lea James"))
+        self.assertFalse(profile_matches(PROFILE, "Connect with Liz", "Lea Smith"))
+        self.assertFalse(
+            profile_matches(
+                PROFILE.replace("linkedin.com", "example.org"), "Lea Smith", "Lea Smith"
+            )
+        )
 
     def test_grounding(self):
         r = Result(
