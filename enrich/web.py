@@ -20,7 +20,18 @@ from pydantic import Field, TypeAdapter, field_validator
 
 from .__main__ import run
 from .crawl import normalize
-from .schema import Result, Strict
+from .discover import (
+    Lead,
+    Queries,
+    Search,
+    SearchError,
+    directory,
+    plan,
+    rank,
+    shortlist,
+    web_candidates,
+)
+from .schema import Result, Strict, Usage
 
 ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / "ui" / "public"
@@ -49,6 +60,17 @@ class Job(Batch):
     results: list[Result] = Field(default_factory=list)
 
 
+class Discovery(Strict):
+    id: str = Field(default_factory=lambda: str(uuid4()))
+    request: Search
+    status: Literal["running", "complete", "failed"] = "running"
+    stage: str = "Qwen is planning the search"
+    queries: Queries | None = None
+    matches: list[Lead] = Field(default_factory=list)
+    reviewed: int = 0
+    usage: Usage
+
+
 def public_domain(domain: str) -> bool:
     # Resolve before handing a web-submitted host to the browser. Run the
     # dashboard only on a trusted network; this is not an egress firewall.
@@ -66,6 +88,66 @@ class Runs:
         self.lock = Lock()
         self.pool = ThreadPoolExecutor(max_workers=1)
         self.current: Job | None = None
+        self.discovery: Discovery | None = None
+
+    def ensure_available(self) -> None:
+        if not self.model.is_file():
+            raise HTTPException(
+                503, "Model missing. Run python download_model.py on the server first."
+            )
+        if self.current or (self.discovery and self.discovery.status == "running"):
+            raise HTTPException(409, "A search or enrichment is already in progress.")
+
+    def find(self, request: Search) -> Discovery:
+        with self.lock:
+            self.ensure_available()
+            if request.source == "web":
+                if request.location or request.hiring:
+                    raise HTTPException(
+                        422, "Location and hiring filters require directory search."
+                    )
+                if not os.getenv("TAVILY_API_KEY"):
+                    raise HTTPException(
+                        503, "Set TAVILY_API_KEY on the server to enable web search."
+                    )
+            task = Discovery(request=request, usage=Usage(model=self.model.name))
+            self.discovery = task
+            self.pool.submit(self.search, task)
+            return task.model_copy(deep=True)
+
+    def search(self, task: Discovery) -> None:
+        usage = task.usage.model_copy()
+        try:
+            request = task.request
+            queries = plan(request, self.model, usage)
+            with self.lock:
+                task.queries = queries
+                task.stage = "Searching for companies"
+            if request.source == "web":
+                candidates = web_candidates(queries)
+            else:
+                candidates = shortlist(
+                    directory(self.folder / "cache"), request, queries
+                )
+            with self.lock:
+                task.stage = "Ranking companies with the local model"
+                task.reviewed = len(candidates)
+            matches = rank(request, candidates, self.model, usage, queries)
+        except Exception as exc:  # noqa: BLE001 - always release the model after failed searches
+            with self.lock:
+                task.stage = (
+                    str(exc)
+                    if isinstance(exc, SearchError)
+                    else "Could not finish the search. Retry with a shorter description."
+                )
+                task.usage = usage
+                task.status = "failed"
+            return
+        with self.lock:
+            task.usage = usage
+            task.matches = matches
+            task.stage = ""
+            task.status = "complete"
 
     def save(self, job: Job) -> None:
         target = self.folder / f"{job.id}.json"
@@ -88,13 +170,7 @@ class Runs:
 
     def start(self, batch: Batch) -> Job:
         with self.lock:
-            if not self.model.is_file():
-                raise HTTPException(
-                    503,
-                    "Model missing. Run python download_model.py on the server first.",
-                )
-            if self.current:
-                raise HTTPException(409, "A run is already in progress.")
+            self.ensure_available()
             self.folder.mkdir(parents=True, exist_ok=True)
             job = Job(**batch.model_dump())
             self.save(job)
@@ -225,7 +301,28 @@ def create_app(folder: Path | None = None, model: Path | None = None) -> FastAPI
             items.append(
                 {**job.model_dump(exclude={"results"}), "count": len(job.results)}
             )
-        return {"runs": items, "model_ready": model.is_file(), "model": model.name}
+        with runs.lock:
+            return {
+                "runs": items,
+                "model_ready": model.is_file(),
+                "model": model.name,
+                "web_search": bool(os.getenv("TAVILY_API_KEY")),
+                "search_id": runs.discovery.id if runs.discovery else None,
+            }
+
+    @app.post(
+        "/api/searches", status_code=202, dependencies=[Depends(require_dashboard)]
+    )
+    def find(request: Search) -> Discovery:
+        return runs.find(request)
+
+    @app.get("/api/searches/{key}")
+    def matches(key: UUID) -> Discovery:
+        with runs.lock:
+            task = runs.discovery
+            if task is None or task.id != str(key):
+                raise HTTPException(404, "Search expired. Run the search again.")
+            return task.model_copy(deep=True)
 
     @app.post("/api/runs", status_code=202, dependencies=[Depends(require_dashboard)])
     def start(batch: Batch) -> Job:

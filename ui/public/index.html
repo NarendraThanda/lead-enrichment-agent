@@ -15,6 +15,9 @@
           ><img src="/static/relay.svg" alt="" width="32" height="32" />Relay</a
         >
         <nav class="flex items-stretch gap-7 self-stretch" aria-label="Main">
+          <a href="#find" id="find-tab"
+            ><svg><use href="/static/icons.svg#search" /></svg>Find leads</a
+          >
           <a href="#workspace" id="home-tab"
             ><svg><use href="/static/icons.svg#scan-line" /></svg>Enrichment</a
           >
@@ -40,6 +43,115 @@
       </div>
     </header>
     <main class="wrap pb-12">
+      <section id="find" hidden>
+        <div class="hero">
+          <div class="relative z-10">
+            <h1>Find leads</h1>
+            <p>Describe your ideal customer. Qwen searches for companies that fit your brief.</p>
+          </div>
+        </div>
+        <form id="discovery" class="panel p-4 sm:p-6">
+          <div class="flex items-center justify-between gap-3 mb-3 flex-wrap">
+            <label for="query" class="font-semibold">Who are you looking for?</label>
+            <select id="source" class="text-sm text-muted font-medium" aria-label="Search source">
+              <option value="directory">YC company directory</option>
+              <option value="web" disabled>Web via Tavily · key required</option>
+            </select>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-3">
+            <div class="entry flex items-center gap-2 flex-1">
+              <svg class="text-muted"><use href="/static/icons.svg#search" /></svg>
+              <input
+                id="query"
+                type="text"
+                placeholder="e.g. AI voice agents for healthcare"
+                required
+                minlength="3"
+                maxlength="300"
+                autocomplete="off"
+              />
+            </div>
+            <button id="discover" class="primary" type="submit">
+              <svg><use href="/static/icons.svg#sparkles" /></svg>Find leads
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-3 mt-4 text-sm text-muted">
+            <label class="flex items-center gap-2" id="place-field"
+              ><svg><use href="/static/icons.svg#map-pin" /></svg>
+              <input
+                id="place"
+                type="text"
+                maxlength="70"
+                placeholder="Any city or country"
+                aria-label="City or country"
+                class="w-40 border-b border-line py-1"
+              />
+            </label>
+            <label class="flex items-center gap-2" id="hiring-field"
+              ><input type="checkbox" id="hiring" /> Hiring now</label
+            >
+            <label class="sm:ml-auto"
+              >Show up to
+              <select id="maximum" class="text-ink font-medium" aria-label="Maximum matches">
+                <option value="3">3 leads</option>
+                <option value="5" selected>5 leads</option>
+                <option value="10">10 leads</option>
+              </select>
+            </label>
+          </div>
+          <p class="mt-4 text-sm text-muted" id="web-note" hidden>
+            Web search sends Qwen’s search terms to Tavily and may use paid credits. Leave out
+            confidential information.
+          </p>
+          <p id="search-error" role="alert" class="error" hidden></p>
+        </form>
+        <div class="flex flex-wrap items-center gap-2 mt-5 text-[13px] text-muted" id="examples">
+          <span class="mr-1">Try a search</span>
+          <button>AI voice agents for healthcare</button>
+          <button>Developer tools for testing APIs</button>
+          <button>Fintech startups in India</button>
+        </div>
+        <div
+          id="search-progress"
+          role="status"
+          class="panel mt-7 p-5 flex gap-3 items-center"
+          hidden
+        >
+          <span
+            class="animate-spin size-5 border-2 border-line border-t-accent rounded-full shrink-0"
+          ></span>
+          <div>
+            <b class="font-semibold" id="search-stage"></b>
+            <p class="text-muted text-sm mt-1">
+              Local processing can take a few minutes. You can switch tabs while it runs.
+            </p>
+          </div>
+        </div>
+        <div
+          id="search-terms"
+          hidden
+          class="mt-5 flex flex-wrap items-center gap-2 text-[13px] text-muted"
+        >
+          <svg class="text-accent"><use href="/static/icons.svg#sparkles" /></svg>
+          <span class="font-medium">Qwen search terms</span>
+          <span id="main-query" class="tag break-all"></span>
+          <span id="related-query" class="tag break-all"></span>
+        </div>
+        <section id="matches" class="mt-9" hidden>
+          <div class="flex justify-between items-center gap-3 flex-wrap">
+            <h2 id="match-title"></h2>
+            <div id="lead-actions" class="flex flex-wrap items-center gap-3">
+              <button id="download-leads" class="outline-btn">
+                <svg><use href="/static/icons.svg#download" /></svg>CSV
+              </button>
+              <button id="enrich-leads" class="primary">Enrich selected</button>
+            </div>
+          </div>
+          <p class="text-sm text-muted mt-2 break-words" id="match-note"></p>
+          <div id="candidates" class="panel mt-4 overflow-hidden"></div>
+          <p class="text-[13px] text-muted mt-4" id="match-info"></p>
+        </section>
+      </section>
       <section id="workspace">
         <div class="hero">
           <div class="relative z-10">
@@ -135,6 +247,13 @@
           <svg><use href="/static/icons.svg#x" /></svg>
         </button>
       </div>
+      <h3>Find leads</h3>
+      <p>
+        Search the YC directory by describing a product or customer type. Qwen writes two search
+        queries and ranks the matching records locally. Check each source, then select companies to
+        enrich. The latest search stays available until another search or a restart. Web search
+        requires a Tavily key.
+      </p>
       <h3>Start an enrichment</h3>
       <p>
         Enter up to ten public company domains. Set how many pages to visit per company, then run

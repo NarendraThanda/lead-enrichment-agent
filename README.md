@@ -1,10 +1,51 @@
 # Lead enrichment agent
 
-Turn a list of public company domains into a JSON array of company profiles with source links. Playwright renders pages in Chromium. Qwen2.5-3B-Instruct runs locally through llama.cpp and generates schema-constrained JSON. No paid API or account is required.
+Describe your ideal customer to find matching companies, or turn a list of public company domains into a JSON array of company profiles with source links. Playwright renders pages in Chromium. Qwen2.5-3B-Instruct runs locally through llama.cpp and generates schema-constrained JSON. No paid API or account is required.
 
-[FastAPI dashboard](#fastapi-dashboard) · [Sample results](output.json) · [Terminal walkthrough](walkthrough.mp4) · [Tests](tests)
+[Workflow](#project-workflow) · [Find leads](#find-companies-with-an-llm) · [FastAPI dashboard](#fastapi-dashboard) · [Sample results](output.json) · [Terminal walkthrough](walkthrough.mp4) · [Tests](tests)
 
 ![Relay dashboard with sample results for Postman, Supabase and Vapi](ui/dashboard.png)
+
+## Project workflow
+
+Start with a customer description in **Find leads**, or go straight to **Enrichment** if you already know the domains.
+
+```mermaid
+flowchart TD
+    A["Describe the ideal customer in the Tailwind dashboard"] --> B["FastAPI validates the search and starts a background job"]
+    B --> C["Local Qwen writes two search phrases"]
+    C --> D{"Selected source"}
+    D -->|Default| E["Search the cached YC directory and apply filters"]
+    D -->|Optional| F["Search the web via Tavily"]
+    E --> G["Qwen ranks source records by ID"]
+    F --> G
+    G --> H["Review evidence and select companies"]
+    H -->|Export shortlist| I["CSV"]
+    H -->|Enrich selected| J["Validate domains and check public DNS"]
+    K["Enter known domains"] --> J
+    J --> L["Playwright renders each website and discovers subpages"]
+    L --> M["Extract relevant text, contacts and profile links"]
+    M --> N["Qwen generates a structured company profile"]
+    N --> O["Pydantic validates fields and code checks supporting evidence"]
+    O --> P["Save each result and update the dashboard"]
+    P --> Q["Review sources, warnings and confidence"]
+    Q --> R["Export JSON or CSV"]
+```
+
+**Example.** Enter `AI voice agents for healthcare` and choose **Find leads**. Review each company's description and source link. Select one company and choose **Enrich selected** to visit its website. If a page is blocked or the site publishes no email, the record shows the available evidence and any warnings. The batch continues with the next domain.
+
+In a live test of this workflow, the search surfaced [Contour](https://trycontour.com/). Enriching it retrieved four pages, found two public email addresses and excluded unsupported leadership claims. The result was marked partial. Website content and rankings can change.
+
+| Step | Implementation |
+| --- | --- |
+| Input, progress and export | [Tailwind UI](ui/public/index.html) and [browser logic](ui/public/app.js) |
+| Validation, background jobs and saved runs | [FastAPI](enrich/web.py) |
+| Query generation, candidate retrieval and ranking | [Discovery](enrich/discover.py) |
+| Dynamic browsing and link discovery | [Playwright crawler](enrich/crawl.py) |
+| Text selection, Qwen inference and verification | [Extraction](enrich/extract.py), [schemas](enrich/schema.py) and [title checks](enrich/audit.py) |
+| Per-domain processing, recovery and checkpoints | [Batch runner](enrich/__main__.py) and [recovery](enrich/recover.py) |
+
+The project runs **Qwen2.5-3B-Instruct (Q4_K_M GGUF)** locally with `llama-cpp-python`. The model has three jobs. It writes search phrases, selects relevant company records and extracts profiles from website text. The directory or web provider supplies the candidate records. Playwright retrieves first-party evidence. Confidence describes profile completeness. It does not predict purchase intent.
 
 ## Quick start
 
@@ -74,6 +115,27 @@ Open [the dashboard](http://127.0.0.1:8090/) or [the API docs](http://127.0.0.1:
 4. Use **Run history** to reopen a batch or return to the sample. The sample reads the repository's `output.json`, so use `--output runs/leads.json` for separate CLI runs.
 
 The server saves each run under `runs/web/`, which Git ignores. The list displays the 50 most recently updated runs. A restart marks unfinished runs as interrupted and preserves completed records. To clear saved runs, stop the server and remove the corresponding JSON files from that directory.
+
+### Find companies with an LLM
+
+Open [Find leads](http://127.0.0.1:8090/#find) and describe the company you want, for example **AI voice agents for healthcare**. Select a result limit and, in directory mode, optionally enter a city or country and require a current hiring flag. Click **Find leads**. No domain list is needed.
+
+1. Qwen2.5-3B-Instruct generates two search phrases from the brief. The dashboard shows both phrases so you can check the interpretation.
+2. The default search uses the public [YC company directory via YC-OSS](https://yc-oss.github.io/api/companies/all.json). It fetches the directory on first use and caches it in `runs/web/cache/` for a day. If refresh fails, it uses the last available copy. Your query stays local. Only records marked active or public with a usable domain and source link qualify. This covers a subset of companies, and directory data can be outdated.
+3. The app compares the original request and the two generated phrases against descriptions, names, tags and locations. It favors coverage of search terms and gives uncommon words more weight. Qwen reviews up to 12 candidates against the original request and returns a ranked list of IDs. Invalid IDs and duplicates are dropped. Company names, evidence and URLs come from the retrieved records. Match quality can vary, especially for very specific criteria.
+4. Review the links and uncheck unwanted companies. **CSV** downloads the selected leads. **Enrich selected** starts the regular seven-page enrichment workflow for those domains to look for public contact details and leadership. The latest search stays in memory until the next search or restart. Enrichment runs are saved separately.
+
+For a wider search, set `TAVILY_API_KEY` in your local `.env`, restart the server and select **Web via Tavily**. This sends Qwen's generated phrases to Tavily and may consume credits. The phrases may contain details from your brief. Directory filters are unavailable in this mode. Web snippets may describe third-party sites. Verify each domain before enrichment.
+
+The same feature is available from FastAPI.
+
+```bash
+curl -X POST http://127.0.0.1:8090/api/searches \
+  -H 'Content-Type: application/json' -H 'X-Relay-Client: dashboard' \
+  -d '{"query":"Fintech startups","location":"India","hiring":false,"limit":5,"source":"directory"}'
+```
+
+Use the returned `id` to poll `GET /api/searches/{id}` until the status is `complete` or `failed`. The response includes `queries`, `matches` and model token usage for both steps. Searches and enrichment share one local model. HTTP 409 means another job is using it. A CPU search may take a few minutes.
 
 ### Local API
 

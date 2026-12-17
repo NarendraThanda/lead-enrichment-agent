@@ -90,7 +90,7 @@ function updateForm() {
   $("#count").textContent = domains.length + " / 10";
   $("#domain").placeholder = domains.length ? "Add domain..." : "Enter a domain, e.g. example.com";
   $("#clear").disabled = !domains.length && !$("#domain").value;
-  $("#submit").disabled = submitting || Boolean(runningId) || !modelReady;
+  controls();
 }
 function add(raw) {
   const items = raw
@@ -390,23 +390,203 @@ $("#formats").onclick = (e) => {
   const format = e.target.closest("button")?.dataset.format;
   if (!format) return;
   const data = sorted().filter((r) => !selected.size || selected.has(r.domain));
+  download(data, format, current?.id.slice(0, 8) || "sample");
+};
+function download(data, format, name) {
   const json = format === "json";
   const blob = new Blob([json ? JSON.stringify(data, null, 2) : csv(data)], {
     type: json ? "application/json" : "text/csv;charset=utf-8",
   });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "relay-" + (current?.id.slice(0, 8) || "sample") + "." + format;
+  a.download = "relay-" + name + "." + format;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+
+let searchTask = null,
+  searchTimer = null,
+  startingSearch = false;
+const chosen = new Set();
+const searching = () => startingSearch || searchTask?.status === "running";
+function setSource() {
+  const web = $("#source").value === "web";
+  $("#place-field").hidden = web;
+  $("#hiring-field").hidden = web;
+  $("#web-note").hidden = !web;
+}
+$("#source").onchange = setSource;
+$("#examples").onclick = (e) => {
+  const example = e.target.closest("button");
+  if (example) {
+    $("#query").value = example.textContent.trim();
+    $("#query").focus();
+  }
+};
+function controls() {
+  const busy = searching() || !!runningId || submitting || !modelReady;
+  $("#discover").disabled = busy;
+  $("#enrich-leads").disabled = busy || !chosen.size;
+  $("#enrich-leads").textContent = chosen.size
+    ? "Enrich selected (" + chosen.size + ")"
+    : "Enrich selected";
+  $("#download-leads").disabled = !chosen.size;
+  $("#submit").disabled = busy;
+  $("#search-progress").hidden = !searching();
+  if (!modelReady)
+    message(
+      "#search-error",
+      "Run python download_model.py on the server to enable local AI search.",
+    );
+  else if (runningId)
+    message("#search-error", "A batch is running. You can start a search after it finishes.");
+  else if (!$("#search-error").hidden && $("#search-error").textContent.startsWith("A batch"))
+    message("#search-error");
+}
+function renderLeads(task) {
+  $("#examples").hidden = true;
+  const list = task.matches;
+  $("#matches").hidden = false;
+  $("#lead-actions").hidden = !list.length;
+  $("#match-title").textContent = list.length
+    ? "Matched companies (" + list.length + ")"
+    : "No matching companies";
+  const details = [
+    task.request.query,
+    task.request.location,
+    task.request.hiring ? "Hiring now" : "",
+  ].filter(Boolean);
+  $("#match-note").textContent = details.join(" · ");
+  $("#candidates").innerHTML = list.length
+    ? `<label class="flex items-center gap-3 px-4 sm:px-6 py-3 text-sm font-medium text-muted bg-stone-50"><input type="checkbox" id="choose-all" checked/>Select all<span class="ml-auto">Ranked by Qwen</span></label>` +
+      list
+        .map((lead, index) => {
+          const info = [
+            lead.location,
+            lead.team ? lead.team + (lead.team === 1 ? " person" : " people") : "",
+            lead.hiring ? "Hiring" : "",
+          ].filter(Boolean);
+          return `<article class="candidate">
+   <input type="checkbox" id="lead-${index}" data-lead="${index}" checked aria-label="Select ${escape(lead.domain)}">
+   <div class="min-w-0 flex-1 break-words">
+    <div class="flex flex-wrap items-center gap-x-3 gap-y-1"><label class="font-semibold cursor-pointer" for="lead-${index}">${escape(lead.name)}</label>
+    <span class="text-muted text-sm">${escape(lead.domain)}</span></div>
+    <p class="summary">${escape(lead.evidence)}</p>
+    <div class="flex flex-wrap items-center mt-2 gap-x-3 gap-y-1 text-[13px] text-muted">
+     ${info.map((s) => `<span>${escape(s)}</span>`).join("")}
+     ${link(lead.url, task.request.source === "web" ? "Web source" : "YC profile")}</div>
+   </div></article>`;
+        })
+        .join("")
+    : `<p class="empty">Try a broader product category or remove a filter.</p>`;
+  chosen.clear();
+  list.forEach((lead) => chosen.add(lead.domain));
+  const u = task.usage;
+  $("#match-info").textContent = task.reviewed
+    ? `Qwen reviewed ${task.reviewed} candidates · ${number(u.input_tokens + u.output_tokens)} tokens · Check sources before outreach.`
+    : `No candidates found in this source · ${number(u.input_tokens + u.output_tokens)} tokens`;
+}
+$("#candidates").onchange = (e) => {
+  const all = $("#choose-all");
+  if (e.target === all)
+    document.querySelectorAll("[data-lead]").forEach((input) => (input.checked = all.checked));
+  chosen.clear();
+  document
+    .querySelectorAll("[data-lead]:checked")
+    .forEach((input) => chosen.add(searchTask.matches[input.dataset.lead].domain));
+  all.checked = chosen.size === searchTask.matches.length;
+  all.indeterminate = chosen.size > 0 && !all.checked;
+  controls();
+};
+$("#download-leads").onclick = () =>
+  download(
+    searchTask.matches.filter((lead) => chosen.has(lead.domain)),
+    "csv",
+    "lead-search",
+  );
+$("#enrich-leads").onclick = async () => {
+  if (!chosen.size || searching() || runningId || submitting) return;
+  domains = [...chosen];
+  $("#domain").value = "";
+  message("#error");
+  await startBatch("#search-error", 7);
+};
+async function watchSearch(id, restore = false) {
+  clearTimeout(searchTimer);
+  try {
+    const task = await request("searches/" + id);
+    if (searchTask && searchTask.id !== id && !restore) return;
+    searchTask = task;
+    $("#search-terms").hidden = !task.queries;
+    if (task.queries) {
+      $("#main-query").textContent = task.queries.search;
+      $("#related-query").textContent = task.queries.related;
+    }
+    if (restore) {
+      $("#query").value = task.request.query;
+      $("#source").value = task.request.source;
+      setSource();
+      $("#place").value = task.request.location;
+      $("#hiring").checked = task.request.hiring;
+      $("#maximum").value = task.request.limit;
+    }
+    message("#search-error");
+    $("#examples").hidden = task.status !== "failed";
+    if (task.status !== "complete") $("#matches").hidden = true;
+    if (task.status === "running") {
+      $("#search-stage").textContent = task.stage + "…";
+      searchTimer = setTimeout(() => watchSearch(id), 2200);
+    } else if (task.status === "failed") message("#search-error", task.stage);
+    else renderLeads(task);
+  } catch (error) {
+    searchTask = null;
+    message("#search-error", error.message + " Refresh to reconnect.");
+  }
+  controls();
+  renderProgress();
+}
+$("#discovery").onsubmit = async (e) => {
+  e.preventDefault();
+  if (searching() || runningId || submitting) return;
+  const query = $("#query").value.trim();
+  if (query.length < 3) {
+    message("#search-error", "Describe a product, industry or target customer.");
+    return;
+  }
+  const source = $("#source").value;
+  startingSearch = true;
+  message("#search-error");
+  $("#matches").hidden = true;
+  $("#examples").hidden = true;
+  $("#search-terms").hidden = true;
+  $("#search-stage").textContent = "Qwen is planning the search…";
+  controls();
+  try {
+    searchTask = await request("searches", {
+      query,
+      source,
+      limit: Number($("#maximum").value),
+      location: source === "web" ? "" : $("#place").value.trim(),
+      hiring: source === "directory" && $("#hiring").checked,
+    });
+    await watchSearch(searchTask.id);
+  } catch (error) {
+    message("#search-error", error.message);
+  } finally {
+    startingSearch = false;
+    controls();
+    renderProgress();
+  }
 };
 
 function renderProgress() {
   const box = $("#progress");
-  box.hidden = !runningId && current?.status !== "interrupted" && modelReady;
+  box.hidden = !searching() && !runningId && current?.status !== "interrupted" && modelReady;
   if (!modelReady) {
     box.innerHTML =
       "Sample mode · Run <code>python download_model.py</code> on the server to enable live enrichment.";
+  } else if (searching()) {
+    box.innerHTML = '<a class="text-accent" href="#find">Lead search in progress →</a>';
   } else if (active(current)) {
     const done = current.results.length,
       total = current.domains.length;
@@ -429,6 +609,11 @@ async function refresh() {
   jobs = data.runs;
   runningId = jobs.find(active)?.id || null;
   modelReady = data.model_ready;
+  const web = $("#source option[value=web]");
+  web.disabled = !data.web_search;
+  web.textContent = data.web_search ? "Web via Tavily" : "Web via Tavily · key required";
+  if (data.search_id && data.search_id !== searchTask?.id && !startingSearch)
+    await watchSearch(data.search_id, true);
   $("#model").innerHTML =
     `<i class="dot ${modelReady ? "" : "off"}"></i>${modelReady ? "Local model ready" : "Sample mode"}`;
   $("#model").title = data.model;
@@ -469,15 +654,20 @@ async function navigate() {
   const hash = location.hash;
   const history = hash === "#history";
   $("#history").hidden = !history;
-  $("#workspace").hidden = history;
-  $(history ? "#history-tab" : "#home-tab").setAttribute("aria-current", "page");
-  $(history ? "#home-tab" : "#history-tab").removeAttribute("aria-current");
+  const find = hash === "#find";
+  $("#workspace").hidden = history || find;
+  $("#find").hidden = !find;
+  document.querySelectorAll("nav a").forEach((a) => a.removeAttribute("aria-current"));
+  $(history ? "#history-tab" : find ? "#find-tab" : "#home-tab").setAttribute(
+    "aria-current",
+    "page",
+  );
   try {
     await refresh();
     if (version !== viewVersion) return;
     const key = hash.startsWith("#run/") ? hash.slice(5) : hash === "#sample" ? null : runningId;
     if (history) renderHistory();
-    else {
+    else if (!find) {
       const job = key ? await request("runs/" + encodeURIComponent(key)) : null;
       if (version !== viewVersion) return;
       if (job || hash === "#sample") {
@@ -539,21 +729,24 @@ $("#new-run").onsubmit = async (e) => {
     $("#domain").focus();
     return;
   }
+  await startBatch("#error", Number($("#limit").value));
+};
+async function startBatch(errorTarget, pages) {
   submitting = true;
   updateForm();
   try {
-    const job = await request("runs", { domains, max_pages: Number($("#limit").value) });
+    const job = await request("runs", { domains, max_pages: pages });
     runningId = job.id;
     location.hash = "#run/" + job.id;
   } catch (error) {
-    message("#error", error.message);
+    message(errorTarget, error.message);
     await refresh().catch(() => {});
     renderProgress();
   } finally {
     submitting = false;
     updateForm();
   }
-};
+}
 $("#progress").onclick = async (e) => {
   if (!e.target.closest("#stop")) return;
   try {
