@@ -18,3 +18,5 @@ __pycache__/
 .ruff_cache/
 runs/
 candidates.json
+
+node_modules/

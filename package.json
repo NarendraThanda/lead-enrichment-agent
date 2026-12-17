@@ -1,0 +1,11 @@
+{
+  "name": "relay-enrichment-ui",
+  "private": true,
+  "scripts": {
+    "build": "tailwindcss -i ui/styles.css -o ui/public/app.css --minify"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.1.0",
+    "tailwindcss": "^4.1.0"
+  }
+}

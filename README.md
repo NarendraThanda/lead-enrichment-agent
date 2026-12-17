@@ -2,7 +2,9 @@
 
 Turn a list of public company domains into a JSON array of company profiles with source links. Playwright renders pages in Chromium. Qwen2.5-3B-Instruct runs locally through llama.cpp and generates schema-constrained JSON. No paid API or account is required.
 
-[Sample results](output.json) · [Terminal walkthrough](walkthrough.mp4) · [Tests](tests/test_agent.py)
+[FastAPI dashboard](#fastapi-dashboard) · [Sample results](output.json) · [Terminal walkthrough](walkthrough.mp4) · [Tests](tests)
+
+![Relay dashboard with sample results for Postman, Supabase and Vapi](ui/dashboard.png)
 
 ## Quick start
 
@@ -16,6 +18,11 @@ python -m pip install --only-binary=llama-cpp-python --extra-index-url https://a
 python -m playwright install chromium
 cp .env.example .env
 python download_model.py
+```
+
+Continue to the [dashboard](#fastapi-dashboard) or run the CLI directly.
+
+```bash
 python -m enrich postman.com supabase.com vapi.ai --output runs/leads.json
 ```
 
@@ -23,7 +30,7 @@ On Windows, use `py -3.12 -m venv .venv`, then `.venv\Scripts\Activate.ps1` and 
 
 The download helper retrieves the [official 4-bit GGUF](https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF) and checks its SHA-256 before moving it into place. The weights are about 2.1 GB and subject to the model's license. Repeating the command verifies an existing file. A CPU-only run can take several minutes per domain.
 
-### Configuration
+## Configuration
 
 Keep real API keys in your environment or a local `.env` file. Leave `.env.example` blank for secrets because it is public. The CLI loads `.env` from the project directory. Shell variables take precedence. The defaults work after the quick start.
 
@@ -50,6 +57,39 @@ To recheck founder titles in an existing result, use the saved pages from that r
 ```bash
 python -m enrich.audit output.json --snapshots runs/pages --output audited.json
 ```
+
+## FastAPI dashboard
+
+Start Relay from the project root with your virtual environment active.
+
+```bash
+python -m uvicorn enrich.web:app --host 127.0.0.1 --port 8090
+```
+
+Open [the dashboard](http://127.0.0.1:8090/) or [the API docs](http://127.0.0.1:8090/docs). Once the Python dependencies are installed you can inspect and export the bundled sample without downloading the model. For live enrichment, install Chromium and download the model as shown above, then refresh the page.
+
+1. Paste up to ten public company domains separated by spaces, commas or newlines. Adjust the page limit and choose **Run enrichment**.
+2. Watch each domain progress from crawl to extraction. **Stop after current** lets the current company finish and skips pending domains.
+3. Open a company to review the summary, audience, warnings, contact and leadership sources. Select rows and export JSON or CSV. With nothing selected the export includes every result in the current view. CSV stores nested fields as JSON strings.
+4. Use **Run history** to reopen a batch or return to the sample. The sample reads the repository's `output.json`, so use `--output runs/leads.json` for separate CLI runs.
+
+The server saves each run under `runs/web/`, which Git ignores. The list displays the 50 most recently updated runs. A restart marks unfinished runs as interrupted and preserves completed records. To clear saved runs, stop the server and remove the corresponding JSON files from that directory.
+
+### Local API
+
+```bash
+curl -X POST http://127.0.0.1:8090/api/runs \
+  -H 'Content-Type: application/json' -H 'X-Relay-Client: dashboard' \
+  -d '{"domains":["postman.com","supabase.com","vapi.ai"],"max_pages":7}'
+```
+
+The response is HTTP 202 with an `id`. Poll `GET /api/runs/{id}` for the current stage, batch status and completed results. A completed batch may contain failed domains. Use `POST /api/runs/{id}/stop` with the same client header to request a stop. `GET /api/runs` reports recent runs and model availability. `GET /api/sample` returns the sample profiles.
+
+Use **one Uvicorn worker**. It runs one batch at a time, with HTTP 409 for concurrent starts and 503 for a missing model. This is a single-user app without login. Keep it on localhost or a private, authenticated network. The custom header blocks ordinary cross-site form submissions. It does not authenticate clients. Only submit trusted public domains. Initial DNS checks cannot prevent every redirect or third-party browser request.
+
+### Editing the interface
+
+FastAPI serves the page, JavaScript, font, icons and compiled Tailwind CSS locally. Node.js is needed only to rebuild the stylesheet. With Node.js 22 or newer, run `npm ci` and then `npm run build` after changing `ui/styles.css` or the HTML and JavaScript in `ui/public/`. Commit the generated `ui/public/app.css` alongside your changes. See [asset licenses](ui/licenses) for Inter, Lucide and Simple Icons.
 
 ## How a record is built
 
@@ -95,7 +135,7 @@ The recorded run saved checkpoints after each domain. The recovery command proce
 python -m unittest discover -s tests -v
 ```
 
-The offline suite requires Chromium but no model weights. It renders a JavaScript fixture and tests domain validation, ranking, HTTP errors, challenge handling, hallucinated contacts, strict schema validation, retries, and a mixed-success batch. For a live smoke test, run the quick start and compare the names and contacts with their source pages. Site content and inferred wording may change between runs.
+The offline suite requires Chromium but no model weights. It renders a JavaScript fixture and tests domain validation, ranking, HTTP errors, challenge handling, hallucinated contacts, strict schema validation, retries, and a mixed-success batch. Dashboard tests cover validation, private DNS responses, concurrency, cancellation, persisted runs and access to static files. For a live smoke test, run the CLI or start a dashboard batch and compare the names and contacts with their source pages. Site content and inferred wording may change between runs.
 
 Use a trusted list of public domains on a machine with appropriate network isolation. This CLI is not designed as an untrusted URL service. It consults robots.txt for queued pages, skips obvious access walls and never signs in. The crawler favors English URLs and a bounded set of path patterns. A delayed widget, an image-only contact, a different language or a deeper page may be missed. Nearby role terms can still be ambiguous. Summaries and audience descriptions are model inferences and should be reviewed. Missing evidence is represented by empty lists or nulls. The default run makes no external people-search requests.
 

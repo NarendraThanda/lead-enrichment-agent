@@ -3,6 +3,7 @@
 import argparse
 import json
 import os
+from collections.abc import Callable
 from dataclasses import asdict
 from pathlib import Path
 
@@ -38,6 +39,7 @@ def run(
     model: Path,
     limit: int = 7,
     snapshots: Path | None = None,
+    progress: Callable[[str], None] | None = None,
 ) -> list[Result]:
     results = []
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -48,6 +50,8 @@ def run(
         try:
             result.domain = normalize(raw)
             stage = "crawl"
+            if progress:
+                progress("Crawling pages")
             site = get_site(result.domain, limit, snapshots)
             result.warnings.extend(site.warnings)
             if site.pages:
@@ -58,6 +62,8 @@ def run(
                 result.contact_points = sorted(result.contact_sources)
                 result.status = "partial"
                 stage = "extraction"
+                if progress:
+                    progress("Extracting profile")
                 print(f"  extract from {len(site.pages)} pages", flush=True)
                 try:
                     data = extract(result.domain, site.pages, model, result.usage)
@@ -65,6 +71,8 @@ def run(
                 except ValidationError:
                     result.warnings.append("extraction failed (ValidationError)")
                     stage = "product-only recovery"
+                    if progress:
+                        progress("Retrying extraction")
                     recover(result, site.pages, model)
                 reconcile(result, site.pages)
             else:

@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Relay · Lead enrichment</title>
+    <link rel="icon" href="/static/relay.svg" />
+    <link rel="stylesheet" href="/static/app.css" />
+    <script type="module" src="/static/app.js"></script>
+  </head>
+  <body>
+    <header class="bg-white border-b border-line">
+      <div class="wrap flex items-center gap-8 h-[72px]">
+        <a class="brand inline-flex items-center gap-2" href="#workspace" aria-label="Relay home"
+          ><img src="/static/relay.svg" alt="" width="32" height="32" />Relay</a
+        >
+        <nav class="flex items-stretch gap-7 self-stretch" aria-label="Main">
+          <a href="#workspace" id="home-tab"
+            ><svg><use href="/static/icons.svg#scan-line" /></svg>Enrichment</a
+          >
+          <a href="#history" id="history-tab"
+            ><svg><use href="/static/icons.svg#history" /></svg>Run history</a
+          >
+        </nav>
+        <div class="ml-auto flex items-center gap-5 text-sm">
+          <span id="model" class="model flex items-center gap-2 text-muted"></span>
+          <button type="button" class="icon-button" id="help" aria-label="Open guide" title="Guide">
+            <svg><use href="/static/icons.svg#circle-help" /></svg>
+          </button>
+          <a
+            class="icon-button"
+            href="https://github.com/NarendraThanda/lead-enrichment-agent"
+            rel="noopener noreferrer"
+            target="_blank"
+            aria-label="GitHub repository"
+            title="GitHub"
+            ><svg><use href="/static/icons.svg#github" /></svg
+          ></a>
+        </div>
+      </div>
+    </header>
+    <main class="wrap pb-12">
+      <section id="workspace">
+        <div class="hero">
+          <div class="relative z-10">
+            <h1>Lead enrichment</h1>
+            <p>Turn company domains into structured profiles, contacts, and leadership insights.</p>
+          </div>
+        </div>
+        <form id="new-run" class="panel relative p-6" novalidate>
+          <div class="flex items-center justify-between gap-3 mb-3">
+            <label class="font-semibold flex items-center gap-2" for="domain"
+              >Company domains <span class="text-xs font-medium text-muted" id="count"></span
+            ></label>
+            <button type="button" id="clear" class="text-sm font-medium text-muted hover:text-ink">
+              Clear all
+            </button>
+          </div>
+          <div class="flex gap-3 flex-col sm:flex-row">
+            <div class="entry flex items-center flex-wrap gap-2 flex-1" id="entry">
+              <div id="tags" class="contents"></div>
+              <input
+                id="domain"
+                type="text"
+                maxlength="2600"
+                autocomplete="off"
+                autocapitalize="none"
+                spellcheck="false"
+                placeholder="Add domain..."
+                aria-describedby="hint error"
+              />
+            </div>
+            <button type="submit" id="submit" class="primary">
+              <svg><use href="/static/icons.svg#zap" /></svg>Run enrichment
+            </button>
+          </div>
+          <div class="mt-3 flex items-center justify-between gap-3 text-[13px] text-muted">
+            <span id="hint">Press <kbd>Enter</kbd> or use commas to add domains.</span>
+            <label class="setting flex items-center gap-2 font-medium relative">
+              <svg><use href="/static/icons.svg#sliders-horizontal" /></svg
+              ><span id="limit-label">7 pages per domain</span
+              ><svg class="chev"><use href="/static/icons.svg#chevron-down" /></svg>
+              <select
+                class="absolute inset-0 w-full opacity-0 cursor-pointer"
+                id="limit"
+                aria-label="Page limit per domain"
+              ></select>
+            </label>
+          </div>
+          <p role="alert" class="error" id="error" hidden></p>
+        </form>
+        <div id="progress" class="panel mt-5 p-5" role="status" hidden></div>
+        <section class="mt-9" aria-labelledby="results-title">
+          <div class="flex items-center justify-between gap-3 mb-4">
+            <div class="flex items-center gap-3 flex-wrap">
+              <h2 id="results-title">Results</h2>
+              <span id="label" class="tag">Sample data</span>
+            </div>
+            <div class="relative">
+              <button id="export" class="outline-btn" aria-expanded="false" aria-controls="formats">
+                <svg><use href="/static/icons.svg#download" /></svg><span>Export</span
+                ><svg class="chev"><use href="/static/icons.svg#chevron-down" /></svg>
+              </button>
+              <div class="menu panel" id="formats" hidden>
+                <button data-format="json">
+                  <svg><use href="/static/icons.svg#file-json" /></svg>Export JSON
+                </button>
+                <button data-format="csv">
+                  <svg><use href="/static/icons.svg#file-spreadsheet" /></svg>Export CSV
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="panel overflow-hidden" id="records"></div>
+          <div
+            id="metrics"
+            class="flex gap-x-5 gap-y-2 flex-wrap text-muted text-[13px] mt-4"
+          ></div>
+        </section>
+      </section>
+      <section id="history" class="pt-12" hidden>
+        <h1>Run history</h1>
+        <p class="subtitle mt-2 mb-7">
+          Open a previous run to review profiles or download results.
+        </p>
+        <div id="past" class="panel overflow-hidden"></div>
+      </section>
+      <p class="error" role="alert" id="connection" hidden></p>
+    </main>
+    <dialog id="drawer" aria-labelledby="profile-title"><div id="profile"></div></dialog>
+    <dialog id="guide" class="panel p-7" aria-labelledby="guide-title">
+      <div class="flex items-center justify-between">
+        <h2 id="guide-title">Using Relay</h2>
+        <button class="icon-button" data-close aria-label="Close">
+          <svg><use href="/static/icons.svg#x" /></svg>
+        </button>
+      </div>
+      <h3>Start an enrichment</h3>
+      <p>
+        Enter up to ten public company domains. Set how many pages to visit per company, then run
+        the agent. Each live profile can take several minutes on a CPU.
+      </p>
+      <h3>Inspect the evidence</h3>
+      <p>
+        Open a company row to review the audience, emails, leaders, and source links. Partial
+        results have missing information or warnings. Confidence estimates completeness. Check the
+        original sources before outreach.
+      </p>
+      <h3>Keep your results</h3>
+      <p>
+        Runs are saved on this server. Select companies to export just those rows, or leave the
+        selection empty for the full batch. The sample is always available in Run history.
+      </p>
+      <div class="flex flex-wrap gap-4 mt-6">
+        <a href="/docs" target="_blank" rel="noopener">API docs ↗</a
+        ><a
+          href="https://github.com/NarendraThanda/lead-enrichment-agent#readme"
+          target="_blank"
+          rel="noopener"
+          >Setup instructions ↗</a
+        >
+      </div>
+    </dialog>
+  </body>
+</html>
