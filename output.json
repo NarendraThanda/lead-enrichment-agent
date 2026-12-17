@@ -1,0 +1,131 @@
+[
+  {
+    "domain": "postman.com",
+    "status": "ok",
+    "company_overview": "The product streamlines the API testing process, making it faster and more accurate for developers. Context, simulation, and verification features ensure every API agent operates efficiently.",
+    "target_audience": "Developers and API engineers",
+    "contact_points": [
+      "info-jp@postman.com",
+      "info@postman.com"
+    ],
+    "leadership": [
+      {
+        "name": "Abhinav Asthana",
+        "role": "CEO/Co-Founder",
+        "linkedin_url": "https://www.linkedin.com/in/abhinavasthana",
+        "source_url": "https://www.postman.com/company/press-media/"
+      },
+      {
+        "name": "Ankit Sobti",
+        "role": "CTO/Co-Founder",
+        "linkedin_url": "https://www.linkedin.com/in/ankit-sobti",
+        "source_url": "https://www.postman.com/company/press-media/"
+      },
+      {
+        "name": "Abhijit Kane",
+        "role": "Product Architect/Co-Founder",
+        "linkedin_url": null,
+        "source_url": "https://www.postman.com/company/press-media/"
+      }
+    ],
+    "confidence": 0.9,
+    "sources": [
+      "https://www.postman.com/",
+      "https://www.postman.com/company/about-postman/",
+      "https://www.postman.com/company/contact-us/",
+      "https://blog.postman.com/postman-announces-series-d/",
+      "https://support.postman.com/hc/en-us/",
+      "https://www.postman.com/company/press-media/",
+      "https://www.postman.com/pricing/"
+    ],
+    "contact_sources": {
+      "info-jp@postman.com": "https://www.postman.com/company/about-postman/",
+      "info@postman.com": "https://www.postman.com/company/about-postman/"
+    },
+    "usage": {
+      "model": "qwen2.5-3b-instruct-q4_k_m.gguf",
+      "input_tokens": 499,
+      "output_tokens": 163,
+      "estimated_api_cost_usd": 0.0
+    },
+    "warnings": []
+  },
+  {
+    "domain": "supabase.com",
+    "status": "partial",
+    "company_overview": "Supabase is a comprehensive platform that integrates Postgres database, authentication, APIs, real-time capabilities, functions, storage, and vector embeddings for building production-grade applications. It offers a free tier for starting development.",
+    "target_audience": "Web and mobile developers, data engineers, and application developers looking to enhance their applications with robust database and real-time features.",
+    "contact_points": [
+      "abuse@supabase.com",
+      "help-events@supabase.com",
+      "legal@supabase.com",
+      "privacy@supabase.com",
+      "security@supabase.com"
+    ],
+    "leadership": [
+      {
+        "name": "Paul Copplestone",
+        "role": "CEO and Co-Founder",
+        "linkedin_url": null,
+        "source_url": "https://supabase.com/blog/supabase-series-f"
+      }
+    ],
+    "confidence": 0.7,
+    "sources": [
+      "https://supabase.com/",
+      "https://supabase.com/blog",
+      "https://supabase.com/blog/categories/company",
+      "https://supabase.com/company",
+      "https://supabase.com/contact-us",
+      "https://supabase.com/blog/supabase-series-f",
+      "https://supabase.com/blog/supabase-series-b"
+    ],
+    "contact_sources": {
+      "abuse@supabase.com": "https://supabase.com/contact-us",
+      "help-events@supabase.com": "https://supabase.com/contact-us",
+      "legal@supabase.com": "https://supabase.com/contact-us",
+      "privacy@supabase.com": "https://supabase.com/contact-us",
+      "security@supabase.com": "https://supabase.com/contact-us"
+    },
+    "usage": {
+      "model": "qwen2.5-3b-instruct-q4_k_m.gguf",
+      "input_tokens": 861,
+      "output_tokens": 491,
+      "estimated_api_cost_usd": 0.0
+    },
+    "warnings": [
+      "extraction failed (ValidationError)",
+      "Used product-only recovery after schema validation failed"
+    ]
+  },
+  {
+    "domain": "vapi.ai",
+    "status": "partial",
+    "company_overview": "Vapi enables developers to build advanced voice AI agents with ease, allowing them to test and deploy these agents in just minutes. The platform supports recursive self-improvement, enabling the AI agents to learn and adapt over time based on user interactions.",
+    "target_audience": "Developers and AI enthusiasts focusing on creating conversational voice AI solutions.",
+    "contact_points": [
+      "support@vapi.ai"
+    ],
+    "leadership": [],
+    "confidence": 0.75,
+    "sources": [
+      "https://vapi.ai/",
+      "https://docs.vapi.ai/support",
+      "https://vapi.ai/blog",
+      "https://vapi.ai/blog/series-b",
+      "https://vapi.ai/blog/manifesto",
+      "https://vapi.ai/pricing",
+      "https://vapi.ai/careers"
+    ],
+    "contact_sources": {
+      "support@vapi.ai": "https://docs.vapi.ai/support"
+    },
+    "usage": {
+      "model": "qwen2.5-3b-instruct-q4_k_m.gguf",
+      "input_tokens": 226,
+      "output_tokens": 112,
+      "estimated_api_cost_usd": 0.0
+    },
+    "warnings": []
+  }
+]

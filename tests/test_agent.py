@@ -182,7 +182,8 @@ class AgentTests(unittest.TestCase):
         "enrich.__main__.bounded_crawl",
         side_effect=[TimeoutError(), Crawl([PAGE]), Crawl([PAGE])],
     )
-    def test_batch_isolation_and_checkpoint(self, crawler, llm):
+    @patch("enrich.__main__.recover", side_effect=RuntimeError("failed retry"))
+    def test_batch_isolation_and_checkpoint(self, recovery, crawler, llm):
         with tempfile.TemporaryDirectory() as folder, redirect_stdout(io.StringIO()):
             output = Path(folder) / "out.json"
             run(["broken.com", "bad.com", "acme.com"], output, Path("model"))

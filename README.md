@@ -39,13 +39,13 @@ For a fresh three-company run, use `python -m enrich postman.com supabase.com va
 
 Add `--snapshots runs/pages` to save the rendered text, profile cards and addresses locally. Subsequent runs with the same directory reuse those captures, saving browser work while still running the LLM. Use a fresh directory or omit the option to refresh. A cached run can only use the pages already saved. Treat these files as trusted local data and keep them private.
 
-The [sample](output.json) uses seven previously rendered pages per domain. After the extraction run, the explicit title check was run separately on those captures. The current CLI includes the same check automatically. The original crawls used Playwright and system Chromium. The replay used one model thread. Site changes, browser timing, CPU differences and model versions may affect the results. For privacy and size, the repository excludes raw crawl snapshots and model weights.
+The [sample](output.json) uses seven previously rendered pages per domain. The recorded development run used a separate recovery and title check on saved pages. The current CLI includes both checks automatically. The original crawls used Playwright and system Chromium. The replay used one model thread. Site changes, browser timing, CPU differences and model versions may affect the results. For privacy and size, the repository excludes raw crawl snapshots and model weights.
 
 ```bash
 python -m enrich postman.com supabase.com vapi.ai --snapshots runs/pages
 ```
 
-To audit an existing result after updating the title checks, use the saved pages from that run. This step does not call the model and can be repeated without creating duplicate people.
+To recheck founder titles in an existing result, use the saved pages from that run. The audit is idempotent for these title matches. Add `--retry` to run the local model for any missing overview using product snippets alone.
 
 ```bash
 python -m enrich.audit output.json --snapshots runs/pages --output audited.json
@@ -55,8 +55,8 @@ python -m enrich.audit output.json --snapshots runs/pages --output audited.json
 
 1. **Discover.** The browser starts at the HTTPS homepage. A priority queue ranks company, team, contact, funding announcement, support and pricing links. The queue is reconsidered after every page, so a company page can lead to a founder's post. Only the supplied host and its subdomains are considered for new pages. Fragments, tracking queries and duplicate paths are discarded.
 2. **Reduce.** The rendered DOM yields links, mail addresses and LinkedIn profile cards before navigation is stripped. Only selected product snippets, leadership passages, at most 25 email candidates and six profile cards enter the model context. Raw HTML never enters the prompt.
-3. **Extract.** A Pydantic schema constrains local decoding. The model gets 450 output tokens within a 4,096-token context. The two overview sentences are validated separately. Invalid output triggers one corrective attempt, with usage counted for both calls.
-4. **Check.** The agent reconciles addresses against observed same-domain emails and restores missed contacts. A leadership entry needs a name and role terms near each other in a qualifying passage. The agent accepts a personal LinkedIn link only when one unique on-page link matches. A first-name-only card also needs a profile slug that matches the full name after punctuation is removed. It never constructs profile URLs from names. A final check looks for explicit title badges like “Full Name CTO/Co-Founder” on press and team pages and reconciles them with the model result.
+3. **Extract.** A Pydantic schema constrains local decoding. The model gets 450 output tokens within a 4,096-token context. The two overview sentences are validated separately. Invalid output triggers one corrective attempt. If validation still fails, the agent retries a smaller schema with only product evidence and a 190-token output budget. The contact and title checks still use rendered pages. Usage includes every returned completion.
+4. **Check.** The agent reconciles addresses against observed same-domain emails and restores missed contacts. A leadership entry needs a name and role terms near each other in a qualifying passage. The agent accepts a personal LinkedIn link only when one unique on-page link matches. A first-name-only card also needs a profile slug that matches the full name after punctuation is removed. It never constructs profile URLs from names. A final check looks for explicit title badges like “Full Name CTO/Co-Founder” on press and team pages. The check also recognizes named executive co-founders in blog bylines.
 5. **Save.** Each completed domain is checkpointed by replacing the JSON file atomically. A browser worker has a 110-second wall-clock limit. The parent retains pages already received. A navigation timeout is retried once. A 404 skips that page. A challenge, 403 or 429 stops further crawling for the company. Extraction errors preserve collected contacts. The CLI exits with code 1 after the full batch if any overview is missing.
 
 ### Reading the output
@@ -69,7 +69,7 @@ Each object includes `domain`, `company_overview`, `target_audience`, `contact_p
 | `partial` | At least one usable page, with a missing field, an extraction failure or a warning. |
 | `failed` | Invalid domain or no usable pages. The batch continues. |
 
-Confidence is an estimate of completeness. It has no statistical calibration. The output uses the lower of the model's estimate and an evidence cap. The cap starts at 0.50 and adds 0.10 for multiple pages, 0.15 for a contact, 0.15 for a supported leader and 0.10 when all accepted leaders have a linked personal profile. Failed extraction scores zero. Local inference incurs $0 in model API fees. Token counts come from llama.cpp. Electricity and hardware costs are excluded.
+Confidence is an estimate of completeness. It has no statistical calibration. The output uses the lower of the model's estimate and an evidence cap. The cap starts at 0.50 and adds 0.10 for multiple pages, 0.15 for a contact, 0.15 for a supported leader and 0.10 when all accepted leaders have a linked personal profile. Product-only recovery starts at 0.70 and retains the warnings from the full extraction. Failed extraction scores zero. Local inference incurs $0 in model API fees. Token counts come from llama.cpp. Electricity and hardware costs are excluded.
 
 ## Optional LinkedIn search
 
@@ -80,6 +80,14 @@ python -m enrich.search output.json > candidates.json
 ```
 
 The search keeps only personal LinkedIn results that mention both the full name and company label. Treat them as candidates for manual review. It leaves the source JSON unchanged. Authentication errors and rate limits stop further queries. The test uses a mock transport, and the included sample uses only first-party pages.
+
+### Sample review notes
+
+- **Postman**. The press page lists three co-founders with titles. Two of their profile links could be tied to a name.
+- **Supabase**. The full schema failed validation. The smaller retry produced the overview and audience. The executive byline on the Series F announcement supplied one verified leader. The warnings and token counts include the recovery.
+- **Vapi**. The site advertised early access to a self-improvement feature. The model inferred how the feature works from limited text. Treat that sentence as unverified and check product availability before relying on it. The pages showed a support address but did not substantiate a leadership title.
+
+The recorded run saved checkpoints after each domain. The recovery command processed a two-record checkpoint while the third domain was running. The final array combines those two audited records with the Vapi record from the completed batch. No company-specific overrides were applied.
 
 ## QA and limitations
 

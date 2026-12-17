@@ -7,10 +7,12 @@ from dataclasses import asdict
 from pathlib import Path
 
 from dotenv import load_dotenv
+from pydantic import ValidationError
 
 from .audit import reconcile
 from .crawl import Crawl, Page, bounded_crawl, internal, normalize
 from .extract import extract, verify
+from .recover import recover
 from .schema import Result, Usage
 
 
@@ -57,8 +59,13 @@ def run(
                 result.status = "partial"
                 stage = "extraction"
                 print(f"  extract from {len(site.pages)} pages", flush=True)
-                data = extract(result.domain, site.pages, model, result.usage)
-                verify(result, data, site.pages)
+                try:
+                    data = extract(result.domain, site.pages, model, result.usage)
+                    verify(result, data, site.pages)
+                except ValidationError:
+                    result.warnings.append("extraction failed (ValidationError)")
+                    stage = "product-only recovery"
+                    recover(result, site.pages, model)
                 reconcile(result, site.pages)
             else:
                 result.warnings.append("No usable pages")
