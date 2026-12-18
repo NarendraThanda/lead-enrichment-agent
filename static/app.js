@@ -1,5 +1,6 @@
-import { lookup, emptyContacts, canLookup } from "./contacts.js";
-import { queryText, findNames, findStartups, ranked } from "./search.js?v=3";
+import { fastLookup } from "./fast.js";
+import { emptyContacts, canLookup } from "./contacts.js?v=4";
+import { queryText, findNames, findStartups, ranked } from "./search.js?v=4";
 const $ = (selector) => document.querySelector(selector);
 const escape = (text) =>
   String(text ?? "").replace(
@@ -312,6 +313,8 @@ let visible = 10;
 let pending = 0;
 
 const contacts = new Map();
+let snapshots = {};
+fetch("./static/saved.json").then(r => r.json()).then(data => {snapshots = data;}).catch(() => {});
 function leadSummary(host) {
   const result = contacts.get(host);
   if (!result) return icon("mail") + "Find contacts";
@@ -327,6 +330,9 @@ function contactColumns(row) {
   return {
     ...row,
     lookup_status: contacts.get(row.domain)?.state || "not_checked",
+    recommended_contact: data.recommended?.value || "",
+    ranking_model: data.recommended?.model || "",
+    saved_contacts: [...data.emails,...data.phones,...data.links].filter(e => e.saved).map(e => e.value),
     emails: data.emails.map(e => e.value).join("; "),
     phones: data.phones.map(p => p.value).join("; "),
     contact_links: data.links.map(l => l.value),
@@ -343,25 +349,32 @@ function renderContacts(host) {
   if (!panel || panel.dataset.domain !== host) return;
   const status = {
     searching: "Checking public pages…",
-    unavailable: "Couldn’t read the public pages. Try again later or visit the website.",
+    unavailable: "Both lookups failed. Check the domain or use the website link below.",
+    saved: "Showing saved contacts. The latest check found no new details.",
+    timeout: "The site took too long to respond. Please retry or open its website.",
     rate_limited: "The reader reached its request limit. Try again in a minute.",
     no_contacts: "No business contacts found on the pages checked.",
     found: result.emails.length || result.phones.length ? "" : "No public email or phone found. Try the links below."
   };
-  const details = [...result.emails, ...result.phones].map(({value,source}) => `
+  const flags = (value,saved) => value === result.recommended?.value
+    ? '<span class="ranked">AI pick</span>' : saved ? '<span class="saved">Saved</span>' : "";
+  const details = [...result.emails, ...result.phones].map(({value,source,saved}) => `
     <div class="detail-row justify-between">
       <button data-copy="${escape(value)}" title="Copy ${escape(value)}">
         <span>${escape(value)}</span>${icon("copy")}
-      </button>${link(source, "Source")}
+      </button>${flags(value,saved)}${link(source, "Source")}
     </div>`);
-  const links = result.links.map(({label,value,source}) =>
-    `<div class="detail-row justify-between">${link(value, label)} ${link(source, "Source")}</div>`);
+  const links = result.links.map(({label,value,source,saved}) =>
+    `<div class="detail-row justify-between">${link(value, label)} ${flags(value,saved)}${link(source, "Source")}</div>`);
   panel.innerHTML = `
     <div class="contact-heading"><h3>Public contacts</h3>
     ${result.state !== "searching" ? '<button class="retry" type="button">Check again</button>' : ""}</div>
     ${status[result.state] ? `<p class="hint">${status[result.state]}</p>` : ""}
     ${details.join("")}${links.join("")}
-    ${result.pages.length ? `<p class="hint">${result.pages.length} page${result.pages.length === 1 ? "" : "s"} checked via Jina Reader</p>` : ""}`;
+    ${result.recommended ? '<p class="hint">IBM Granite selected a contact from the published options.</p>' : ""}
+    ${result.providers?.length ? `<p class="hint">${result.providers.map(escape).join(" · ")} · ${result.pages.length} source page${result.pages.length === 1 ? "" : "s"}</p>` : ""}
+    ${["unavailable","timeout","no_contacts","rate_limited"].includes(result.state) ?
+      link("https://www.google.com/search?q=" + encodeURIComponent("site:" + host + " contact sales email"), "Search this site for contacts") : ""}`;
   const retry = panel.querySelector(".retry");
   if (retry) retry.onclick = () => startLookup(host, true);
 }
@@ -379,8 +392,11 @@ function startLookup(host, retry = false) {
     contacts.set(host, result);
     renderContacts(host);
   };
-  update(emptyContacts());
-  lookup(host, update).then(update).catch(() => update({...emptyContacts(), state:"unavailable"}));
+  const previous = contacts.get(host);
+  const saved = previous && (previous.emails.length || previous.phones.length || previous.links.length)
+    ? previous : snapshots[host];
+  fastLookup(host,update,saved,retry).then(update).catch(() =>
+    update(saved ? {...saved,state:"saved"} : {...emptyContacts(), state:"unavailable"}));
 }
 
 function listingIdentity(r) {

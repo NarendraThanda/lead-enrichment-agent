@@ -6,8 +6,8 @@
     <title>Relay · Company search and lead enrichment</title>
     <link rel="icon" href="./static/relay.svg" />
     <link rel="stylesheet" href="./static/app.css" />
-    <link rel="stylesheet" href="./static/search.css?v=3" />
-    <script type="module" src="./static/app.js?v=3"></script>
+    <link rel="stylesheet" href="./static/search.css?v=4" />
+    <script type="module" src="./static/app.js?v=4"></script>
   </head>
   <body>
     <header class="bg-white border-b border-line">
@@ -21,7 +21,7 @@
           <a href="https://github.com/NarendraThanda/lead-enrichment-agent" target="_blank" rel="noopener"><svg><use href="./static/icons.svg#github" /></svg>Source code</a>
         </nav>
         <div class="ml-auto flex items-center gap-5 text-sm">
-          <span class="model flex items-center gap-2 text-muted">Public directories</span>
+          <span class="model flex items-center gap-2 text-muted">IBM Granite · Contact ranking</span>
           <button type="button" class="icon-button" id="help" aria-label="Open guide" title="Guide">
             <svg><use href="./static/icons.svg#circle-help" /></svg>
           </button>
@@ -51,7 +51,7 @@
             </div>
             <div class="examples">
               <span>Try</span><button type="button">Stripe</button><button type="button">Infosys</button><button type="button">Fintech India</button>
-              <span class="provider">Clearbit &amp; YC-OSS search · Jina Reader for contacts</span>
+              <span class="provider">Clearbit &amp; YC-OSS · Cloudflare &amp; Jina Reader</span>
             </div>
           </form>
           <div id="sample-filters" hidden>
@@ -116,7 +116,7 @@
       <h3>Find companies</h3>
       <p>Enter a public company name, website or keyword, then press Search. Submitted queries go to Clearbit. Your browser also searches the public YC-OSS directory. Open a result to review the listing or copy its domain. Check websites before using them.</p>
       <h3>Find contacts</h3>
-      <p>Search a company name or paste a public domain. Relay checks the closest exact match automatically. Open any result to check its website for public business contacts. Jina Reader receives the public page URLs. Review the source links before outreach. Exports include the contacts found so far.</p>
+      <p>Search a company name or paste a public domain. Relay checks the closest exact match automatically. Open any result to check its website for public business contacts. Cloudflare and Jina Reader receive public company URLs. IBM Granite ranks available options when possible. Saved entries are labeled. Review the source links before outreach. Exports include the contacts found so far.</p>
       <h3>Search the sample</h3>
       <p>This demo reads three saved company profiles from output.json. Try “voice”, “Postgres” or a founder’s name. Filter by status to see which profiles need review.</p>
       <h3>Enrich new domains locally</h3>

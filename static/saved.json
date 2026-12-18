@@ -1,0 +1,204 @@
+{
+  "postman.com": {
+    "emails": [
+      {
+        "value": "info-jp@postman.com",
+        "source": "https://www.postman.com/company/about-postman/"
+      },
+      {
+        "value": "info@postman.com",
+        "source": "https://www.postman.com/company/about-postman/"
+      }
+    ],
+    "phones": [],
+    "links": [],
+    "pages": [
+      "https://www.postman.com/company/about-postman/"
+    ],
+    "state": "found"
+  },
+  "supabase.com": {
+    "emails": [
+      {
+        "value": "abuse@supabase.com",
+        "source": "https://supabase.com/contact-us"
+      },
+      {
+        "value": "help-events@supabase.com",
+        "source": "https://supabase.com/contact-us"
+      },
+      {
+        "value": "legal@supabase.com",
+        "source": "https://supabase.com/contact-us"
+      },
+      {
+        "value": "privacy@supabase.com",
+        "source": "https://supabase.com/contact-us"
+      },
+      {
+        "value": "security@supabase.com",
+        "source": "https://supabase.com/contact-us"
+      }
+    ],
+    "phones": [],
+    "links": [],
+    "pages": [
+      "https://supabase.com/contact-us"
+    ],
+    "state": "found"
+  },
+  "vapi.ai": {
+    "emails": [
+      {
+        "value": "support@vapi.ai",
+        "source": "https://docs.vapi.ai/support"
+      }
+    ],
+    "phones": [],
+    "links": [],
+    "pages": [
+      "https://docs.vapi.ai/support"
+    ],
+    "state": "found"
+  },
+  "infosys.com": {
+    "emails": [],
+    "phones": [],
+    "links": [
+      {
+        "label": "Contact",
+        "value": "https://www.infosys.com/contact.html",
+        "source": "https://www.infosys.com/contact.html"
+      },
+      {
+        "label": "Sales",
+        "value": "https://www.infosys.com/contact/request-for-services.html",
+        "source": "https://www.infosys.com/contact.html"
+      },
+      {
+        "label": "LinkedIn",
+        "value": "https://www.linkedin.com/company/infosys",
+        "source": "https://www.infosys.com/contact.html"
+      },
+      {
+        "label": "Offices",
+        "value": "https://www.infosys.com/contact/country.html",
+        "source": "https://www.infosys.com/contact.html"
+      }
+    ],
+    "pages": [
+      "https://www.infosys.com/contact.html"
+    ],
+    "state": "found"
+  },
+  "openai.com": {
+    "emails": [],
+    "phones": [],
+    "links": [
+      {
+        "label": "Sales",
+        "value": "https://openai.com/contact-sales/",
+        "source": "https://openai.com/"
+      },
+      {
+        "label": "Support",
+        "value": "https://help.openai.com/",
+        "source": "https://openai.com/"
+      },
+      {
+        "label": "LinkedIn",
+        "value": "https://www.linkedin.com/company/openai",
+        "source": "https://openai.com/"
+      }
+    ],
+    "pages": [
+      "https://openai.com/"
+    ],
+    "state": "found"
+  },
+  "razorpay.com": {
+    "emails": [
+      {
+        "value": "usa-sales@razorpay.com",
+        "source": "https://razorpay.com/us/support/"
+      }
+    ],
+    "phones": [],
+    "links": [
+      {
+        "label": "Support",
+        "value": "https://razorpay.com/us/support/",
+        "source": "https://razorpay.com/us/support/"
+      },
+      {
+        "label": "LinkedIn",
+        "value": "https://linkedin.com/company/razorpay-us/",
+        "source": "https://razorpay.com/us/support/"
+      }
+    ],
+    "pages": [
+      "https://razorpay.com/us/support/"
+    ],
+    "state": "found"
+  },
+  "softwarebrio.com": {
+    "emails": [
+      {
+        "value": "support@softwarebrio.com",
+        "source": "https://www.softwarebrio.com/"
+      }
+    ],
+    "phones": [
+      {
+        "value": "+918147842943",
+        "source": "https://www.softwarebrio.com/"
+      }
+    ],
+    "links": [
+      {
+        "label": "Contact",
+        "value": "https://www.softwarebrio.com/contact",
+        "source": "https://www.softwarebrio.com/"
+      },
+      {
+        "label": "LinkedIn",
+        "value": "https://www.linkedin.com/company/software-brio",
+        "source": "https://www.softwarebrio.com/"
+      }
+    ],
+    "pages": [
+      "https://www.softwarebrio.com/"
+    ],
+    "state": "found"
+  },
+  "stripe.com": {
+    "emails": [
+      {
+        "value": "sales@stripe.com",
+        "source": "https://stripe.com/contact"
+      }
+    ],
+    "phones": [],
+    "links": [
+      {
+        "label": "Contact",
+        "value": "https://stripe.com/contact",
+        "source": "https://stripe.com/contact"
+      },
+      {
+        "label": "Sales",
+        "value": "https://stripe.com/contact/sales",
+        "source": "https://stripe.com/contact"
+      },
+      {
+        "label": "Support",
+        "value": "https://support.stripe.com/",
+        "source": "https://stripe.com/contact"
+      }
+    ],
+    "pages": [
+      "https://stripe.com/contact"
+    ],
+    "state": "found"
+  }
+}

@@ -81,7 +81,7 @@ export function extract(result, domain, requested, text) {
   return true;
 }
 
-export async function lookup(domain, notify) {
+export async function lookup(domain, notify, signal) {
   const result = emptyContacts();
   if (!canLookup(domain)) return {...result, state: "unavailable"};
   const home = "https://" + domain;
@@ -91,7 +91,7 @@ export async function lookup(domain, notify) {
     attempted.add(url);
     try {
       const response = await fetch("https://r.jina.ai/" + url, {
-        credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(16000)
+        credentials: "omit", referrerPolicy: "no-referrer", signal: signal || AbortSignal.timeout(7500)
       });
       if (response.status === 429) limited = true;
       if (!response.ok || Number(response.headers.get("content-length")) > 1600000) return;
@@ -101,7 +101,7 @@ export async function lookup(domain, notify) {
   }
   await visit(home);
   // Follow official contact routes first. Fallback paths are never shown unless successfully read.
-  while (!limited && attempted.size < 3 && !result.emails.length) {
+  while (!signal?.aborted && !limited && attempted.size < 3 && !result.emails.length) {
     const choices = ["Contact","Sales","Support","Offices"]
       .map((label) => result.links.find((l) => l.label === label)?.value)
       .filter(Boolean);

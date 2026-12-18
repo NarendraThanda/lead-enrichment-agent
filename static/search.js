@@ -1,4 +1,4 @@
-import { canLookup } from "./contacts.js";
+import { canLookup } from "./contacts.js?v=4";
 const ycURL = "https://yc-oss.github.io/api/companies/all.json";
 const suggestURL = "https://autocomplete.clearbit.com/v1/companies/suggest?query=";
 const domainPattern = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
@@ -25,11 +25,16 @@ export function queryText(raw) {
 }
 
 async function getList(url, timeout) {
-  const response = await fetch(url, {
-    signal: AbortSignal.timeout(timeout), referrerPolicy: "no-referrer", credentials: "omit"
-  });
-  if (!response.ok) throw Error("Directory unavailable");
-  const records = await response.json();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
+  let records;
+  try {
+    const response = await fetch(url, {
+      signal: controller.signal, referrerPolicy: "no-referrer", credentials: "omit"
+    });
+    if (!response.ok) throw Error("Directory unavailable");
+    records = await response.json();
+  } finally {clearTimeout(timer);}
   if (!Array.isArray(records)) throw Error("Unexpected directory response");
   return records;
 }

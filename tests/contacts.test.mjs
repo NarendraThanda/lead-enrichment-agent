@@ -67,3 +67,43 @@ test("failed requests never fabricate a contact page or email", async (t) => {
   assert.equal(calls.mock.callCount(), 3);
   assert.deepEqual(result, {...emptyContacts(),state:"unavailable"});
 });
+
+import {fastLookup} from "../static/fast.js";
+
+test("a complete worker answer skips the browser reader", async t=>{
+  const edge = {...emptyContacts(),emails:[{value:"sales@acme.com",source:home}],
+    state:"found", pages:[home], recommended:{value:"sales@acme.com",model:"Granite"}};
+  const calls = t.mock.method(globalThis,"fetch",async()=>Response.json(edge));
+  const result = await fastLookup(host,()=>{});
+  assert.equal(calls.mock.callCount(),1);
+  assert.deepEqual(result.recommended,edge.recommended);
+  assert.equal(result.emails[0].saved,false);
+});
+
+test("reader can recover when the worker fails",async t=>{
+  t.mock.method(globalThis,"fetch",async url => url.includes("workers.dev") ?
+    new Response(null,{status:503}) : new Response(page("hello@acme.com")));
+  const result = await fastLookup(host,()=>{});
+  assert.equal(result.state,"found");
+  assert.equal(result.emails[0].value,"hello@acme.com");
+  assert.deepEqual(result.providers,["Reader"]);
+});
+
+test("two failed providers retain previously sourced contacts",async t=>{
+  const saved = {...emptyContacts(),emails:[{value:"hello@acme.com",source:home}],pages:[home]};
+  t.mock.method(globalThis,"fetch",async()=>{throw Error("blocked")});
+  const result = await fastLookup(host,()=>{},saved);
+  assert.equal(result.state,"saved");
+  assert.equal(result.emails[0].saved,true);
+  assert.equal(result.emails[0].source,home);
+});
+
+test("deadline ends stalled lookups and invalid model recommendations are discarded", async t=>{
+  t.mock.method(globalThis,"fetch",async (url,{signal})=>{
+    if(url.includes("workers.dev"))return Response.json({...emptyContacts(),recommended:{value:"invented@acme.com"}});
+    return new Promise((_,reject)=>signal.addEventListener("abort",()=>reject(Error("timeout"))));
+  });
+  const result=await fastLookup(host,()=>{},null,false,50);
+  assert.equal(result.state,"timeout");
+  assert.equal(result.recommended,undefined);
+});
