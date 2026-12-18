@@ -4,7 +4,9 @@ Describe your ideal customer to find matching companies, or turn a list of publi
 
 [Interactive demo](https://narendrathanda.github.io/lead-enrichment-agent/) · [Workflow](#project-workflow) · [Find leads](#find-companies-with-an-llm) · [FastAPI dashboard](#fastapi-dashboard) · [Sample results](output.json) · [Tests](tests)
 
-The GitHub Pages demo lets you search the three saved profiles, review source links and export selected rows as JSON or CSV. Follow the [quick start](#quick-start) to crawl new domains and run Qwen locally.
+On GitHub Pages, use **Find companies** to search by name, domain or keyword. Try `Stripe`, `infosys.com` or `Fintech India`. Open a listing to check the website, copy its domain or review the available company details. Select rows and export your shortlist as JSON or CSV.
+
+The browser sends submitted searches to Clearbit Autocomplete and searches the public [YC-OSS directory](https://yc-oss.github.io/api/) in memory. Use public search terms only. Results depend on directory coverage and availability. **Sample profiles** has the three saved enrichment results with contact sources and confidence scores. Follow the [quick start](#quick-start) to crawl new domains and run Qwen locally.
 
 ![Relay dashboard with sample results for Postman, Supabase and Vapi](ui/dashboard.png)
 
