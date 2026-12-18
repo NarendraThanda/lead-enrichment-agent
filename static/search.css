@@ -48,3 +48,8 @@
   #contacts {padding:12px}
   #contacts .detail-row {flex-wrap:wrap;gap:6px}
 }
+#contacts .detail-row {flex-wrap:wrap;gap:8px}
+#contacts .ranked, #contacts .saved {font-size:11px;border-radius:6px;padding:3px 7px;font-weight:600;margin-right:auto}
+#contacts .ranked {color:#086346;background:#dcf6ea}
+#contacts .saved {color:#575b66;background:#eeeef0}
+#contacts > a {display:inline-flex;align-items:center;gap:5px;font-size:14px;margin-top:12px}
