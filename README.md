@@ -4,7 +4,11 @@ Describe your ideal customer to find matching companies, or turn a list of publi
 
 [Interactive demo](https://narendrathanda.github.io/lead-enrichment-agent/) · [Workflow](#project-workflow) · [Find leads](#find-companies-with-an-llm) · [FastAPI dashboard](#fastapi-dashboard) · [Sample results](output.json) · [Tests](tests)
 
-On GitHub Pages, use **Find companies** to search by name, domain or keyword. Try `Stripe`, `infosys.com` or `Fintech India`. Open a listing to check the website, copy its domain or review the available company details. Select rows and export your shortlist as JSON or CSV.
+On GitHub Pages, use **Find companies** to search by name, domain or keyword. Try `Stripe`, `infosys.com` or `Fintech India`. For an exact company or domain match, the site starts a contact lookup automatically. Select **Find contacts** on any other result. You can paste a public domain even if neither directory lists it.
+
+The GitHub Pages version sends up to three public page URLs per lookup to [Jina Reader](https://r.jina.ai/). The browser scans the returned text for same-domain business inboxes, phone numbers, contact pages and company LinkedIn links. Click **Source** to check the evidence. A published address is not a guarantee of deliverability. Pages may be cached, blocked or rate-limited. Use **Check again** to retry. No secret key is needed.
+
+Select rows and export as JSON or CSV. Exports include lookup status, available contacts and source URLs. Wait for the lookup to finish before exporting. Rows you have not checked are marked `not_checked`. Lookup results stay in memory for the current page session.
 
 The browser sends submitted searches to Clearbit Autocomplete and searches the public [YC-OSS directory](https://yc-oss.github.io/api/) in memory. Use public search terms only. Results depend on directory coverage and availability. **Sample profiles** has the three saved enrichment results with contact sources and confidence scores. Follow the [quick start](#quick-start) to crawl new domains and run Qwen locally.
 
