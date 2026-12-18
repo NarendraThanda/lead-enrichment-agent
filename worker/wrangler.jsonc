@@ -1,0 +1,12 @@
+{
+  "name": "relay-company-contacts",
+  "main": "worker.mjs",
+  "compatibility_date": "2025-10-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "ai": {"binding":"AI"},
+  "ratelimits": [
+    {"name":"LIMIT","namespace_id":"529481","simple":{"limit":12,"period":60}},
+    {"name":"INFERENCE","namespace_id":"529482","simple":{"limit":6,"period":60}}
+  ]
+}

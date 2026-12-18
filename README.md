@@ -6,9 +6,11 @@ Describe your ideal customer to find matching companies, or turn a list of publi
 
 On GitHub Pages, use **Find companies** to search by name, domain or keyword. Try `Stripe`, `infosys.com` or `Fintech India`. For an exact company or domain match, the site starts a contact lookup automatically. Select **Find contacts** on any other result. You can paste a public domain even if neither directory lists it.
 
-The GitHub Pages version sends up to three public page URLs per lookup to [Jina Reader](https://r.jina.ai/). The browser scans the returned text for same-domain business inboxes, phone numbers, contact pages and company LinkedIn links. Click **Source** to check the evidence. A published address is not a guarantee of deliverability. Pages may be cached, blocked or rate-limited. Use **Check again** to retry. No secret key is needed.
+The [GitHub Pages frontend](https://github.com/NarendraThanda/lead-enrichment-agent/tree/gh-pages) sends public domains to a [Cloudflare Worker](worker/worker.mjs). The Worker checks the homepage and contact page in parallel. It can follow an additional contact route and use [Jina Reader](https://r.jina.ai/) for JavaScript content. The browser can also use Jina Reader independently. A single 9.5-second deadline covers contact lookup after a company matches.
 
-Select rows and export as JSON or CSV. Exports include lookup status, available contacts and source URLs. Wait for the lookup to finish before exporting. Rows you have not checked are marked `not_checked`. Lookup results stay in memory for the current page session.
+**AI pick** identifies the option selected by IBM Granite 4.0 H Micro through Workers AI. The model gets numbered contact types and email prefixes. Its output must reference an observed entry. Timeouts, invalid choices or rate limits leave the source-backed results available without a recommendation. **Saved** labels earlier observations from the current session or the bundled public sample. Click **Source** to check a published contact. A listing does not guarantee deliverability.
+
+Select rows and export as JSON or CSV. Exports include lookup status, available contacts and source URLs. Wait for the lookup to finish before exporting. Rows you have not checked are marked `not_checked`. The browser keeps results in memory for the session. The Worker caches successful public results for up to one hour.
 
 The browser sends submitted searches to Clearbit Autocomplete and searches the public [YC-OSS directory](https://yc-oss.github.io/api/) in memory. Use public search terms only. Results depend on directory coverage and availability. **Sample profiles** has the three saved enrichment results with contact sources and confidence scores. Follow the [quick start](#quick-start) to crawl new domains and run Qwen locally.
 
@@ -46,7 +48,7 @@ In a live test of this workflow, the search surfaced [Contour](https://trycontou
 
 | Step | Implementation |
 | --- | --- |
-| Input, progress and export | [Tailwind UI](ui/public/index.html) and [browser logic](ui/public/app.js) |
+| Input, progress and export | [Tailwind UI](index.html) and [browser logic](ui/public/app.js) |
 | Validation, background jobs and saved runs | [FastAPI](enrich/web.py) |
 | Query generation, candidate retrieval and ranking | [Discovery](enrich/discover.py) |
 | Dynamic browsing and link discovery | [Playwright crawler](enrich/crawl.py) |
