@@ -1,3 +1,4 @@
+import { queryText, findNames, findStartups, ranked } from "./search.js";
 const $ = (selector) => document.querySelector(selector);
 const escape = (text) =>
   String(text ?? "").replace(
@@ -66,6 +67,7 @@ function selection() {
   }
 }
 function renderResults() {
+  if (directoryMode) return renderDirectory();
   const list = sorted();
   $("#results-title").textContent = "Results (" + list.length + ")";
   const head = `<div class="gridrow gridhead">
@@ -147,7 +149,11 @@ $("#records").onclick = (e) => {
     if (e.target.checked) selected.add(host);
     else selected.delete(host);
     selection();
-  } else if (row) openProfile(profiles.find((r) => r.domain === row.dataset.host));
+  } else if (row) {
+    const company = profiles.find((r) => r.domain === row.dataset.host);
+    if (directoryMode) openListing(company);
+    else openProfile(company);
+  }
 };
 function link(url, label) {
   try {
@@ -262,7 +268,7 @@ $("#formats").onclick = (e) => {
   const format = e.target.closest("button")?.dataset.format;
   if (!format) return;
   const data = sorted().filter((r) => !selected.size || selected.has(r.domain));
-  download(data, format, "sample");
+  download(data, format, directoryMode ? "companies" : "sample");
 };
 function download(data, format, name) {
   const json = format === "json";
@@ -278,6 +284,7 @@ function download(data, format, name) {
 
 
 function filterProfiles() {
+  if (directoryMode) return;
   const terms = $("#filter").value.trim().toLowerCase().split(/\s+/);
   const state = $("#status").value;
   profiles = sample.filter((r) => {
@@ -297,11 +304,142 @@ $("#clear").onclick = () => {
   filterProfiles();
   $("#filter").focus();
 };
+
+let directoryMode = false;
+let version = 0;
+let visible = 10;
+let pending = 0;
+
+function listingIdentity(r) {
+  return `<span class="logo">${escape(r.name.charAt(0).toUpperCase())}</span>
+    <span class="min-w-0"><strong>${escape(r.name)}</strong><small>${escape(r.domain)}</small></span>`;
+}
+
+function renderDirectory() {
+  $("#results-title").textContent = "Results (" + number(profiles.length) + ")";
+  $("#metrics").textContent = "";
+  $("#more").hidden = profiles.length <= visible;
+  const heading = `<div class="directory-row text-sm text-muted">
+    <input id="select-all" type="checkbox" aria-label="Select all matches">
+    <label for="select-all">Select all ${number(profiles.length)} matches</label></div>`;
+  $("#records").innerHTML = profiles.length
+    ? heading + profiles.slice(0, visible).map((r) => `
+      <div class="directory-row" data-host="${escape(r.domain)}">
+        <input type="checkbox" aria-label="Select ${escape(r.domain)}" ${selected.has(r.domain) ? "checked" : ""}>
+        <button aria-label="View ${escape(r.domain)} listing">
+          <span class="identity">${listingIdentity(r)}</span>
+          <span class="description">${escape(r.description || "")}</span>
+          <span class="tag">${escape(r.source)}</span>${icon("chevron-right", "end")}
+        </button>
+      </div>`).join("")
+    : `<p class="empty">${pending ? "Searching company directories…" :
+        "No results available. Try a shorter name, a domain, or another keyword."}</p>`;
+  selection();
+}
+
+function openListing(r) {
+  const fields = [["Industry",r.industry], ["Location",r.location], ["YC batch",r.batch], ["Status",r.status]];
+  const saved = sample.find((s) => s.domain === r.domain);
+  $("#profile").innerHTML = `<div class="profile-head">
+    <div id="profile-title" class="identity">${listingIdentity(r)}</div>
+    <button class="icon-button" aria-label="Close profile" data-close>${icon("x")}</button></div>
+    <div class="px-6 pt-5 pb-10">
+      <span class="tag">${escape(r.source)} listing</span>
+      ${r.description ? "<h3>Company overview</h3><p>" + escape(r.description) + "</p>" : ""}
+      <h3>Website</h3>
+      <div class="detail-row justify-between">
+        <button data-copy="${escape(r.domain)}" title="Copy domain"><span class="truncate">${escape(r.domain)}</span>${icon("copy")}</button>
+        ${link(r.website, "Visit")}
+      </div>
+      ${fields.filter(([,v]) => v).map(([key,v]) =>
+        `<div class="detail-row justify-between"><b>${key}</b><span>${escape(v)}</span></div>`).join("")}
+      ${r.source_url ? '<div class="detail-row">' + link(r.source_url, "Y Combinator profile") + "</div>" : ""}
+      <h3>Contact details</h3>
+      ${saved ? '<button id="saved" class="outline-btn">Open saved profile</button>' :
+        `<p>This directory listing has no verified contacts. ${link("https://github.com/NarendraThanda/lead-enrichment-agent#quick-start", "Run the agent locally")} to research this domain.</p>`}
+    </div>`;
+  if (saved) $("#saved").onclick = () => openProfile(saved);
+  $("#drawer").showModal();
+  $("#drawer").scrollTop = 0;
+}
+
+$("#more").onclick = () => {
+  visible += 10;
+  renderDirectory();
+};
+
+function showMode(samples) {
+  version++;
+  directoryMode = false;
+  $("#lookup").hidden = samples;
+  $("#sample-filters").hidden = !samples;
+  $("#find-mode").setAttribute("aria-pressed", String(!samples));
+  $("#sample-mode").setAttribute("aria-pressed", String(samples));
+  $("#filter").value = $("#status").value = $("#query").value = "";
+  $("#label").textContent = "Sample data";
+  $("#more").hidden = true;
+  message("#search-note");
+  sortKey = null;
+  filterProfiles();
+  $(samples ? "#filter" : "#query").focus();
+}
+$("#find-mode").onclick = () => showMode(false);
+$("#sample-mode").onclick = () => showMode(true);
+$("#query").oninput = () => {
+  $("#query").setCustomValidity("");
+  if (!$("#query").value && directoryMode) showMode(false);
+};
+document.querySelectorAll(".examples button").forEach((btn) => {
+  btn.onclick = () => {
+    $("#query").value = btn.textContent;
+    $("#query").setCustomValidity("");
+    $("#lookup").requestSubmit();
+  };
+});
+
+$("#lookup").onsubmit = (event) => {
+  event.preventDefault();
+  const query = queryText($("#query").value);
+  if (query.length < 2) {
+    $("#query").setCustomValidity("Enter a public company name, domain or keyword with at least two characters.");
+    $("#query").reportValidity();
+    return;
+  }
+  const request = ++version;
+  directoryMode = true;
+  sortKey = null;
+  visible = 10;
+  profiles = [];
+  selected.clear();
+  pending = 2;
+  $("#label").textContent = "Directory";
+  const results = { Clearbit: [], YC: [] };
+  const failures = [];
+  function update() {
+    profiles = ranked(query, results.Clearbit, results.YC);
+    const state = pending ? " · Searching…" : "";
+    const warning = failures.length ? " · Unavailable sources — " + failures.join(", ") : "";
+    message("#search-note", "Matches for “" + query + "”" + state + warning);
+    renderDirectory();
+  }
+  update();
+  // Render partial results as soon as a provider responds. Ignore superseded searches.
+  for (const [name, lookup] of [["Clearbit", findNames], ["YC", findStartups]]) {
+    lookup(query).then((rows) => { results[name] = rows; })
+      .catch(() => failures.push(name))
+      .finally(() => {
+        if (request !== version) return;
+        pending--;
+        update();
+      });
+  }
+};
+
 try {
   const response = await fetch("./output.json");
   if (!response.ok) throw Error("Missing sample");
   sample = await response.json();
   filterProfiles();
 } catch {
-  message("#connection", "Unable to load the sample profiles. Please reload this page.");
+  message("#connection", "Sample profiles unavailable. You can still search for companies.");
 }

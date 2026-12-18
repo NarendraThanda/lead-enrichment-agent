@@ -3,10 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Relay · Lead enrichment demo</title>
+    <title>Relay · Company search and lead enrichment</title>
     <link rel="icon" href="./static/relay.svg" />
     <link rel="stylesheet" href="./static/app.css" />
-    <script type="module" src="./static/app.js"></script>
+    <link rel="stylesheet" href="./static/search.css" />
+    <script type="module" src="./static/app.js?v=2"></script>
   </head>
   <body>
     <header class="bg-white border-b border-line">
@@ -20,7 +21,7 @@
           <a href="https://github.com/NarendraThanda/lead-enrichment-agent" target="_blank" rel="noopener"><svg><use href="./static/icons.svg#github" /></svg>Source code</a>
         </nav>
         <div class="ml-auto flex items-center gap-5 text-sm">
-          <span class="model flex items-center gap-2 text-muted">Qwen2.5 · 3B Instruct</span>
+          <span class="model flex items-center gap-2 text-muted">Public directories</span>
           <button type="button" class="icon-button" id="help" aria-label="Open guide" title="Guide">
             <svg><use href="./static/icons.svg#circle-help" /></svg>
           </button>
@@ -32,10 +33,28 @@
         <div class="hero">
           <div class="relative z-10">
             <h1>Lead enrichment</h1>
-            <p>Explore sample profiles, check sources and export contacts.</p>
+            <p>Find companies by name, website or industry and export your shortlist.</p>
           </div>
         </div>
-        <section class="panel p-4 sm:p-6" aria-label="Filter profiles">
+        <section class="panel p-4 sm:p-6">
+          <div class="modes">
+            <button type="button" id="find-mode" aria-pressed="true">Find companies</button>
+            <button type="button" id="sample-mode" aria-pressed="false">Sample profiles</button>
+          </div>
+          <form id="lookup" role="search">
+            <div class="flex gap-3 flex-col sm:flex-row">
+              <label class="entry flex items-center gap-2 flex-1">
+                <svg class="text-muted"><use href="./static/icons.svg#search" /></svg>
+                <input id="query" type="search" aria-label="Company name, domain or keyword" placeholder="Name, domain or keyword" required minlength="2" maxlength="160" autocomplete="off" />
+              </label>
+              <button class="primary" type="submit"><svg><use href="./static/icons.svg#search" /></svg>Search</button>
+            </div>
+            <div class="examples">
+              <span>Try</span><button type="button">Stripe</button><button type="button">Infosys</button><button type="button">Fintech India</button>
+              <span class="provider">Searches use Clearbit and YC-OSS</span>
+            </div>
+          </form>
+          <div id="sample-filters" hidden>
           <div class="flex items-center justify-between gap-3 mb-3">
             <label class="font-semibold" for="filter">Search sample profiles</label>
             <button type="button" id="clear" class="text-sm font-medium text-muted hover:text-ink">Reset</button>
@@ -51,7 +70,8 @@
               <option value="partial">Partial</option>
             </select>
           </div>
-          <p class="text-muted text-sm mt-4">Open a row to review the evidence. <a class="text-accent font-medium" href="https://github.com/NarendraThanda/lead-enrichment-agent#quick-start" target="_blank" rel="noopener">Run locally</a> to find new leads with Qwen.</p>
+          <p class="text-muted text-sm mt-4">Open a row to review the evidence. <a class="text-accent font-medium" href="https://github.com/NarendraThanda/lead-enrichment-agent#quick-start" target="_blank" rel="noopener">Run locally</a> to enrich new leads with Qwen.</p>
+          </div>
         </section>
         <section class="mt-9" aria-labelledby="results-title">
           <div class="flex items-center justify-between gap-3 mb-4">
@@ -74,7 +94,9 @@
               </div>
             </div>
           </div>
+          <p role="status" id="search-note" hidden></p>
           <div class="panel overflow-hidden" id="records"></div>
+          <button class="outline-btn" id="more" hidden>Show more</button>
           <div
             id="metrics"
             class="flex gap-x-5 gap-y-2 flex-wrap text-muted text-[13px] mt-4"
@@ -91,9 +113,11 @@
           <svg><use href="./static/icons.svg#x" /></svg>
         </button>
       </div>
+      <h3>Find companies</h3>
+      <p>Enter a public company name, website or keyword, then press Search. Submitted queries go to Clearbit. Your browser also searches the public YC-OSS directory. Open a result to review the listing or copy its domain. Check websites before using them.</p>
       <h3>Search the sample</h3>
       <p>This demo reads three saved company profiles from output.json. Try “voice”, “Postgres” or a founder’s name. Filter by status to see which profiles need review.</p>
-      <h3>Run a live search</h3>
+      <h3>Enrich new domains locally</h3>
       <p>Follow the setup instructions to run FastAPI and Qwen on your machine. Describe a customer to find leads or enter company domains to start a crawl.</p>
       <h3>Inspect the evidence</h3>
       <p>
@@ -103,7 +127,7 @@
       </p>
       <h3>Keep your results</h3>
       <p>
-        Select companies to export those rows, or leave the selection empty to export all visible results as JSON or CSV.
+        Select companies to export those rows, or leave the selection empty to export all matching results as JSON or CSV.
       </p>
       <div class="flex flex-wrap gap-4 mt-6">
         <a href="./output.json" download>Sample JSON ↓</a>
