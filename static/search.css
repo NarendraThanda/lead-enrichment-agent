@@ -31,3 +31,20 @@
   .modes button {font-size:14px}
   .examples button {padding:3px 6px}
 }
+.lookup-status {display:flex;gap:6px;align-items:center;color:#b3350f;font-size:14px;font-weight:600;margin:3px 0;overflow-wrap:anywhere}
+.lookup-status svg {width:16px;height:16px}
+#contacts {margin:14px 0;padding:14px 16px;border:1px solid #e5e4e1;border-radius:14px;background:#fcfcfb}
+#contacts .contact-heading {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.contact-heading h3 {margin:0}
+#contacts .retry {font-size:13px;color:#ad3714;font-weight:550}
+#contacts .hint {margin-top:10px;font-size:13px;color:#646569}
+#contacts .detail-row a {flex-shrink:0}
+#contacts .detail-row a:last-child {color:#656568;font-size:13px}
+#contacts .detail-row button {font-weight:550}
+#contacts .detail-row button:hover {color:#b3350f}
+@media(max-width:700px){
+  .directory-row .description {min-width:0}
+  .lookup-status {font-size:13px}
+  #contacts {padding:12px}
+  #contacts .detail-row {flex-wrap:wrap;gap:6px}
+}

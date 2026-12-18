@@ -1,4 +1,5 @@
-import { queryText, findNames, findStartups, ranked } from "./search.js";
+import { lookup, emptyContacts, canLookup } from "./contacts.js";
+import { queryText, findNames, findStartups, ranked } from "./search.js?v=3";
 const $ = (selector) => document.querySelector(selector);
 const escape = (text) =>
   String(text ?? "").replace(
@@ -268,7 +269,7 @@ $("#formats").onclick = (e) => {
   const format = e.target.closest("button")?.dataset.format;
   if (!format) return;
   const data = sorted().filter((r) => !selected.size || selected.has(r.domain));
-  download(data, format, directoryMode ? "companies" : "sample");
+  download(directoryMode ? data.map(contactColumns) : data, format, directoryMode ? "companies" : "sample");
 };
 function download(data, format, name) {
   const json = format === "json";
@@ -310,6 +311,78 @@ let version = 0;
 let visible = 10;
 let pending = 0;
 
+const contacts = new Map();
+function leadSummary(host) {
+  const result = contacts.get(host);
+  if (!result) return icon("mail") + "Find contacts";
+  const first = result.emails[0]?.value || result.phones[0]?.value;
+  if (first) return icon(result.emails.length ? "mail" : "globe") + escape(first);
+  if (result.state === "searching") return "Finding contacts…";
+  if (result.links.length) return "View contact links";
+  return result.state === "no_contacts" ? "No contacts found" : "Check availability";
+}
+
+function contactColumns(row) {
+  const data = contacts.get(row.domain) || emptyContacts();
+  return {
+    ...row,
+    lookup_status: contacts.get(row.domain)?.state || "not_checked",
+    emails: data.emails.map(e => e.value).join("; "),
+    phones: data.phones.map(p => p.value).join("; "),
+    contact_links: data.links.map(l => l.value),
+    contact_sources: Object.fromEntries([...data.emails,...data.phones,...data.links].map(c => [c.value,c.source])),
+    pages_reviewed: data.pages
+  };
+}
+
+function renderContacts(host) {
+  const result = contacts.get(host);
+  const row = $(`[data-host="${host}"] .lookup-status`);
+  if (row) row.innerHTML = leadSummary(host);
+  const panel = $("#contacts");
+  if (!panel || panel.dataset.domain !== host) return;
+  const status = {
+    searching: "Checking public pages…",
+    unavailable: "Couldn’t read the public pages. Try again later or visit the website.",
+    rate_limited: "The reader reached its request limit. Try again in a minute.",
+    no_contacts: "No business contacts found on the pages checked.",
+    found: result.emails.length || result.phones.length ? "" : "No public email or phone found. Try the links below."
+  };
+  const details = [...result.emails, ...result.phones].map(({value,source}) => `
+    <div class="detail-row justify-between">
+      <button data-copy="${escape(value)}" title="Copy ${escape(value)}">
+        <span>${escape(value)}</span>${icon("copy")}
+      </button>${link(source, "Source")}
+    </div>`);
+  const links = result.links.map(({label,value,source}) =>
+    `<div class="detail-row justify-between">${link(value, label)} ${link(source, "Source")}</div>`);
+  panel.innerHTML = `
+    <div class="contact-heading"><h3>Public contacts</h3>
+    ${result.state !== "searching" ? '<button class="retry" type="button">Check again</button>' : ""}</div>
+    ${status[result.state] ? `<p class="hint">${status[result.state]}</p>` : ""}
+    ${details.join("")}${links.join("")}
+    ${result.pages.length ? `<p class="hint">${result.pages.length} page${result.pages.length === 1 ? "" : "s"} checked via Jina Reader</p>` : ""}`;
+  const retry = panel.querySelector(".retry");
+  if (retry) retry.onclick = () => startLookup(host, true);
+}
+
+function startLookup(host, retry = false) {
+  if (!canLookup(host)) {
+    if ($("#contacts")) $("#contacts").textContent = "Enter a public company domain to find contacts.";
+    return;
+  }
+  if (contacts.has(host) && (!retry || contacts.get(host).state === "searching")) {
+    renderContacts(host);
+    return;
+  }
+  const update = (result) => {
+    contacts.set(host, result);
+    renderContacts(host);
+  };
+  update(emptyContacts());
+  lookup(host, update).then(update).catch(() => update({...emptyContacts(), state:"unavailable"}));
+}
+
 function listingIdentity(r) {
   return `<span class="logo">${escape(r.name.charAt(0).toUpperCase())}</span>
     <span class="min-w-0"><strong>${escape(r.name)}</strong><small>${escape(r.domain)}</small></span>`;
@@ -326,14 +399,14 @@ function renderDirectory() {
     ? heading + profiles.slice(0, visible).map((r) => `
       <div class="directory-row" data-host="${escape(r.domain)}">
         <input type="checkbox" aria-label="Select ${escape(r.domain)}" ${selected.has(r.domain) ? "checked" : ""}>
-        <button aria-label="View ${escape(r.domain)} listing">
+        <button aria-label="View ${escape(r.domain)} listing and contacts">
           <span class="identity">${listingIdentity(r)}</span>
-          <span class="description">${escape(r.description || "")}</span>
+          <span class="description"><span class="lookup-status">${leadSummary(r.domain)}</span>${escape(r.description || "")}</span>
           <span class="tag">${escape(r.source)}</span>${icon("chevron-right", "end")}
         </button>
       </div>`).join("")
     : `<p class="empty">${pending ? "Searching company directories…" :
-        "No results available. Try a shorter name, a domain, or another keyword."}</p>`;
+        "No matches. Enter a public company domain to look up its contacts directly."}</p>`;
   selection();
 }
 
@@ -345,6 +418,8 @@ function openListing(r) {
     <button class="icon-button" aria-label="Close profile" data-close>${icon("x")}</button></div>
     <div class="px-6 pt-5 pb-10">
       <span class="tag">${escape(r.source)} listing</span>
+      <section id="contacts" data-domain="${escape(r.domain)}" aria-live="polite"></section>
+      ${saved ? '<button id="saved" class="outline-btn">Open saved profile</button>' : ""}
       ${r.description ? "<h3>Company overview</h3><p>" + escape(r.description) + "</p>" : ""}
       <h3>Website</h3>
       <div class="detail-row justify-between">
@@ -354,10 +429,8 @@ function openListing(r) {
       ${fields.filter(([,v]) => v).map(([key,v]) =>
         `<div class="detail-row justify-between"><b>${key}</b><span>${escape(v)}</span></div>`).join("")}
       ${r.source_url ? '<div class="detail-row">' + link(r.source_url, "Y Combinator profile") + "</div>" : ""}
-      <h3>Contact details</h3>
-      ${saved ? '<button id="saved" class="outline-btn">Open saved profile</button>' :
-        `<p>This directory listing has no verified contacts. ${link("https://github.com/NarendraThanda/lead-enrichment-agent#quick-start", "Run the agent locally")} to research this domain.</p>`}
     </div>`;
+  startLookup(r.domain);
   if (saved) $("#saved").onclick = () => openProfile(saved);
   $("#drawer").showModal();
   $("#drawer").scrollTop = 0;
@@ -415,12 +488,20 @@ $("#lookup").onsubmit = (event) => {
   $("#label").textContent = "Directory";
   const results = { Clearbit: [], YC: [] };
   const failures = [];
+  let checked = false;
   function update() {
     profiles = ranked(query, results.Clearbit, results.YC);
     const state = pending ? " · Searching…" : "";
     const warning = failures.length ? " · Unavailable sources — " + failures.join(", ") : "";
     message("#search-note", "Matches for “" + query + "”" + state + warning);
     renderDirectory();
+    const first = profiles[0];
+    const key = query.toLowerCase();
+    if (!checked && first && (first.domain === key || first.name.toLowerCase() === key ||
+        first.domain.split(".")[0] === key)) {
+      checked = true;
+      startLookup(first.domain);
+    }
   }
   update();
   // Render partial results as soon as a provider responds. Ignore superseded searches.

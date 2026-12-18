@@ -6,8 +6,8 @@
     <title>Relay · Company search and lead enrichment</title>
     <link rel="icon" href="./static/relay.svg" />
     <link rel="stylesheet" href="./static/app.css" />
-    <link rel="stylesheet" href="./static/search.css" />
-    <script type="module" src="./static/app.js?v=2"></script>
+    <link rel="stylesheet" href="./static/search.css?v=3" />
+    <script type="module" src="./static/app.js?v=3"></script>
   </head>
   <body>
     <header class="bg-white border-b border-line">
@@ -33,7 +33,7 @@
         <div class="hero">
           <div class="relative z-10">
             <h1>Lead enrichment</h1>
-            <p>Find companies by name, website or industry and export your shortlist.</p>
+            <p>Find public emails, phone numbers and contact pages for companies.</p>
           </div>
         </div>
         <section class="panel p-4 sm:p-6">
@@ -51,7 +51,7 @@
             </div>
             <div class="examples">
               <span>Try</span><button type="button">Stripe</button><button type="button">Infosys</button><button type="button">Fintech India</button>
-              <span class="provider">Searches use Clearbit and YC-OSS</span>
+              <span class="provider">Clearbit &amp; YC-OSS search · Jina Reader for contacts</span>
             </div>
           </form>
           <div id="sample-filters" hidden>
@@ -115,6 +115,8 @@
       </div>
       <h3>Find companies</h3>
       <p>Enter a public company name, website or keyword, then press Search. Submitted queries go to Clearbit. Your browser also searches the public YC-OSS directory. Open a result to review the listing or copy its domain. Check websites before using them.</p>
+      <h3>Find contacts</h3>
+      <p>Search a company name or paste a public domain. Relay checks the closest exact match automatically. Open any result to check its website for public business contacts. Jina Reader receives the public page URLs. Review the source links before outreach. Exports include the contacts found so far.</p>
       <h3>Search the sample</h3>
       <p>This demo reads three saved company profiles from output.json. Try “voice”, “Postgres” or a founder’s name. Filter by status to see which profiles need review.</p>
       <h3>Enrich new domains locally</h3>

@@ -1,4 +1,4 @@
-// Public listings only. Keep contact information and confidence scores exclusive to enriched profiles.
+import { canLookup } from "./contacts.js";
 const ycURL = "https://yc-oss.github.io/api/companies/all.json";
 const suggestURL = "https://autocomplete.clearbit.com/v1/companies/suggest?query=";
 const domainPattern = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
@@ -71,7 +71,7 @@ export function ranked(query, suggestions, startups) {
   const key = norm(query);
   const score = (r) => {
     const name = norm(r.name);
-    const matches = name === key || r.domain === key || r.domain.split(".")[0] === key ? 100
+    const matches = r.domain === key ? 150 : name === key || r.domain.split(".")[0] === key ? 100
       : name.startsWith(key) || r.domain.startsWith(key) ? 60
       : name.includes(key) || r.domain.includes(key) ? 40 : 0;
     return matches + (r.source === "YC" ? 4 : 0) - (r.status === "Inactive" ? 10 : 0);
@@ -79,6 +79,11 @@ export function ranked(query, suggestions, startups) {
   const byDomain = new Map();
   for (const item of [...startups, ...suggestions]) {
     if (!byDomain.has(item.domain)) byDomain.set(item.domain, item);
+  }
+  // A pasted website can be researched even when both directories miss it.
+  if (canLookup(key) && !byDomain.has(key)) {
+    const direct = listing({ name: key.split(".")[0], domain: key }, "Domain");
+    if (direct) byDomain.set(key, direct);
   }
   return [...byDomain.values()].map((item) => ({item, weight: score(item)}))
     .sort((a,b) => b.weight - a.weight).map(({item}) => item);
